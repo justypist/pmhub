@@ -1,6 +1,6 @@
 # PubMed baseline 与 daily update
 
-> 对应模块: `sources/pubmed.py`。**二期, 优先级低** —— ID 覆盖已被 Europe PMC 覆盖。
+> 对应模块: `services/pubmed.py`。**二期, 优先级低** —— ID 覆盖已被 Europe PMC 覆盖。
 
 ## 1. 入口
 
@@ -50,12 +50,38 @@ baseline (54.29 GB) + 至今 updatefiles (18.08 GB) ≈ **72 GB**。
 
 ## 5. 配套文件 (实测 HTTP 头)
 
+⚠️ **这三个文件在 `/pubmed/` 下, 不在 `/pub/pmc/` 下**。实测
+`https://ftp.ncbi.nlm.nih.gov/pub/pmc/id_list.txt.gz` 与 `.../deleted.pmids.gz`
+均 **404** —— `/pub/pmc/` 只剩 `PMC-ids.csv.gz` / `_PMC-ids.csv.gz` / `readme.txt`
+(readme: 旧的打包文件 2026-08 起全部移除, 转到 PMC Cloud Service)。
+
 | 文件 | 大小 | 更新 |
 | --- | --- | --- |
-| `id_list.txt.gz` | 5,392,431 B | 2026-09-25, 全 PMID 清单 |
-| `deleted.pmids.gz` | 3,016,106 B | 删除的 PMID |
-| `J_Medline.txt` / `jourcache.xml` | — | 期刊表 (含 NLM ID / ISSN) |
-| `xmlprovidernames.txt` | — | — |
+| `pubmed/id_list.txt.gz` | 5,372,413 B | 2026-09-26 (每日) |
+| `pubmed/deleted.pmids.gz` | 3,016,106 B | 2026-09-20, 删除的 PMID |
+| `pubmed/J_Medline.txt` | 9,097,046 B | 期刊表 (含 NLM ID / ISSN) |
+| `pubmed/jourcache.xml` | 18,253,801 B | 同上, XML 形态 |
+| `pubmed/xmlprovidernames.txt` | — | — |
+
+### ⚠️ `id_list.txt.gz` 不是「全 PMID 清单」
+
+实测解压后 **1,971,826 行**, 混着四种形态:
+
+| 形态 | 条数 | 样例 |
+| --- | --- | --- |
+| 纯数字 (部分带前导零) | 1,630,721 | `22334644` / `0000214` |
+| `数字+R` | 316,145 | `1550590R` |
+| `数字+A` | 24,960 | `7601095A` |
+| 16~17 位数字 | 378,563 | `9918284269506676` |
+
+- 带 `R` / `A` 后缀的值 **eutils 认** (`1550590R` → PMID 1550590)
+- 16~17 位的值 eutils 返回 `cannot get document summary`
+- 它**不是 4000 万条的 PMID 全集**: 数字形态最大到 101,779,400, 且
+  `PMC13900` 的 PMID `11250746` 实测**不在**清单里
+
+→ **不能拿它与 EPMC 做 diff 求增量**。它只覆盖旧记录, 增量策略要在别处设计。
+
+`deleted.pmids.gz` 实测 **1,255,585 行全部为纯数字** (2893 ~ 42,762,072)。
 
 ## 6. 为什么优先级低
 

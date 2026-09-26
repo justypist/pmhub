@@ -1,6 +1,6 @@
 # Semantic Scholar (S2AG)
 
-> 对应模块: `sources/s2.py`。**二期**。
+> 对应模块: `services/s2.py`。**二期**。
 > **唯一能一次给全五种外部 ID 的来源**, 且是 S2 corpusId 的唯一提供方。
 
 ## 1. 访问入口

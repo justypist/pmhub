@@ -1,6 +1,6 @@
 # 预印本: arXiv / bioRxiv / medRxiv
 
-> 对应模块: `sources/preprints.py`。**二期**。
+> 对应模块: `services/arxiv.py` / `services/biorxiv.py`。**二期**。
 
 ## 1. arXiv OAI-PMH (元数据, 免费匿名)
 

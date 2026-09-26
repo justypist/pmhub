@@ -1,6 +1,6 @@
 # Europe PMC
 
-> 对应模块: `sources/epmc.py`。**一期主干**: 单份性价比最高的 ID 映射文件。
+> 对应模块: `services/europepmc.py`。**一期主干**: 单份性价比最高的 ID 映射文件。
 
 ## 1. ⭐ 主干文件: `PMID_PMCID_DOI.csv.gz`
 
@@ -24,11 +24,17 @@ https://ftp.ebi.ac.uk/pub/databases/pmc/DOI/PMID_PMCID_DOI.csv.gz
 | PMCID | 12,077,966 |
 | DOI | 33,608,807 |
 
-其中:
-- **33,606,997 行 DOI 是 `https://doi.org/...` 全 URL 形式, 仅 1,810 行是裸 DOI**
-  → **必须做 DOI 规范化剥离**, 否则同一 DOI 分裂成两个 key
+其中 DOI 的形态 (实现前全量重扫 42,351,674 行):
+- **33,606,854 行是 `https://doi.org/...` 形式, 1,777 行是 `http://dx.doi.org/...` 形式**
+  → **两个前缀都必须剥离**, 否则同一 DOI 分裂成两个 key
+- **裸 DOI 只有 1 行** (早期估计的 1,810 行有误)
+- 另有 32 行是缺前导 `1` 的坏死值 → 应判为不可归一的 `None`, 不猜着修
 - 979,970 行是「有 PMCID 无 PMID」
 - 无全空行
+- **283,553 行 PMID 重复** (一条记录内三个 ID 不是一对一, 极端是 1 PMID 对 1,331 DOI)
+- 字段用引号包裹, 且 **143 行内嵌换行** → 必须用 `csv` 模块解析
+
+详见 [../ids.md §2](../ids.md#doi-前缀剥离是必须的)。
 
 ### 为什么是它
 

@@ -1,6 +1,6 @@
 # SQLite 与存储策略
 
-> 对应模块: `db.py` / `store.py`。除标注外均为本机实测数字。
+> 对应模块: `core/db.py` / `core/store.py`。除标注外均为本机实测数字。
 > 环境: Debian 13, Intel i3-12100 (8 线程), 62 GiB 内存, ext4 on NVMe。
 
 ## 1. UUIDv7: 标准库原生, 不需第三方库

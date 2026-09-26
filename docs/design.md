@@ -14,7 +14,7 @@
 
 ### 明确不做
 
-- **不写 S3** —— 一期全是读。连 boto3 都不引 (`fetch.py` 走匿名 HTTPS + 标准库)
+- **不写 S3** —— 一期全是读。连 boto3 都不引 (`services/net.py` 走匿名 HTTPS + 标准库)
 - **不下载 OpenAlex 的 659 GB** —— 二期再评估列裁剪方案
 - **不申请 S2 key** —— 二期
 - **不下载影子库的内容** —— 一期只建索引形态的"有无"。下载 94 TB 种子集是另一回事, 见 §7
@@ -28,21 +28,25 @@
 
 ```
 src/pmhub/
-  cli.py          # argparse 入口 (唯一允许 print 的模块)
-  ids.py          # ID scheme 枚举 + 规范化 + 自动识别 (纯函数)
-  bencode.py      # BitTorrent .torrent 解析 (纯函数, 见 §7)
-  db.py           # 连接 / PRAGMA / schema / 迁移
-  store.py        # attach / merge / resolve / stats
-  fetch.py        # 匿名 HTTP: 流式下载, 重试退避, 令牌桶, .part 断点
-  sources/
-    epmc.py       # Europe PMC PMID/PMCID/DOI 映射文件
-    pmc.py        # PMC S3 inventory + 逐篇 metadata JSON
-    shadow.py     # 影子库 torrent 清单 -> DOI 索引
+  cli.py            # argparse 入口 (唯一允许 print 的模块)
+  services/         # 业务无关层: 每站一个, 只负责「取数 + 解析成该站的原生记录」
+    net.py          # 匿名 HTTP: 流式下载, 重试退避, 令牌桶, .part 断点
+    ids.py          # ID scheme 枚举 + 规范化 + 自动识别 (纯函数)
+    europepmc.py    # Europe PMC PMID/PMCID/DOI 映射文件 + REST
+    ncbi_ftp.py     # NCBI PMC-ids.csv.gz 与配套清单
+    bencode.py      # BitTorrent .torrent 解析 (纯函数, 见 §7)
+  core/             # 业务层 (二期起建)
+    db.py           # 连接 / PRAGMA / schema / 迁移
+    store.py        # attach / merge / resolve / stats
+  ingest/           # 业务层 (二期起建): 把原生记录映射成 (scheme, value) 交给 core
 ```
 
-**分层原则**: `sources/*.py` 只负责「解析某源的格式 → 产出统一的 ID 多元组」,
-**不自己做 HTTP**。这样解析逻辑可以完全离线测试 (CI 无网络也能过, 见
-[environment.md](environment.md#7-ci-环境))。
+**分层原则**: `services/*.py` 只负责「这个网站有什么数据, 怎么取, 长什么样」,
+**不自己做业务映射** (不碰 work / UUID / SQLite / 合并)。这样解析逻辑可以完全
+离线测试 (CI 无网络也能过, 见 [environment.md](environment.md#7-ci-环境))。
+
+⚠️ 本节描述的是**目标形态**, 具体落点与命名以 [../tasks/index.md](../tasks/index.md)
+为准 —— 那份文档随实现演进, 这里是设计意图。
 
 ## 3. Schema
 
@@ -142,7 +146,8 @@ DOI 是唯一能连到现有 ID 图谱的键 —— 所以影子库的覆盖**�
 | `mid` | 大写 |
 | `arxiv` | 小写; 剥掉 `arXiv:` 前缀 |
 
-DOI 前缀剥离是**必须的**: EPMC 文件里 33,608,807 行 DOI 中有 **33,606,997 行是全 URL 形式**。
+DOI 前缀剥离是**必须的**: EPMC 文件里 33,608,664 行 DOI 中有 **33,606,854 行是
+`https://doi.org/` 形式, 另有 1,777 行是 `http://dx.doi.org/` 形式** —— 两个前缀都要剥。
 详见 [ids.md](ids.md#doi-前缀剥离是必须的)。
 
 自动识别有歧义处 (纯数字可能是 `pmid` 也可能是 `s2` corpusId) **不应静默猜测**,
@@ -246,7 +251,7 @@ pmh db init
 
 | 目标 | 内容 |
 | --- | --- |
-| `ids.py` | 规范化纯函数, 重点覆盖 DOI URL 剥离 |
+| `services/ids.py` | 规范化纯函数, 重点覆盖 DOI URL 剥离 |
 | `bencode.py` | 纯函数, 用**手工构造的最小种子字节**测 (不下载真种子) |
 | `store.py` | `:memory:` 库, 重点覆盖**三方合并**与 alias 追链 |
 | inventory 解析 | fixture, 含幻影 `.319` 行与 404 part |
@@ -276,13 +281,17 @@ pmh db init
 
 ## 11. 实施步骤
 
+> ⚠️ 这是**设计时的原计划**。实际按 [../tasks/](../tasks/index.md) 的阶段划分推进:
+> 一期只做 `services/` 层的四个模块 (已全部落地, 见 phase-1 文档的验收标准),
+> `core/` 与 `ingest/` 从二期起建。下面的 1/2/8 步属于二期。
+
 ```
-1. ids.py + db.py + schema (含迁移)          ← 无依赖, 可先做
-2. store.py + 合并语义测试                    ← 架构风险集中在这两步
-3. fetch.py (HTTP 重试/节流/断点)
-4. sources/epmc.py + CLI, 拿 100 万行实跑
-5. sources/pmc.py + inventory 容错
-6. bencode.py + 种子解析 (纯函数, 用手工构造的字节测)
-7. sources/shadow.py --probe                 ← 先探 DOI 形态, 再写解析
-8. resolve / stats + README (含 NLM 署名要求)
+1. core/db.py + schema (含迁移)              ← 无依赖, 可先做
+2. core/store.py + 合并语义测试               ← 架构风险集中在这两步
+3. services/net.py (HTTP 重试/节流/断点)      ← 一期 00, 已完成
+4. services/europepmc.py + CLI, 拿 100 万行实跑  ← 一期 02, 已完成
+5. services/pmc_s3.py + inventory 容错        ← 二期 03
+6. services/bencode.py + 种子解析 (纯函数, 用手工构造的字节测)  ← 二期 00
+7. ingest/shadow --probe                     ← 先探 DOI 形态, 再写解析 (二期)
+8. resolve / stats + README (含 NLM 署名要求) ← 二期
 ```

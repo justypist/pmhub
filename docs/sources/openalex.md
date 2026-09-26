@@ -1,6 +1,6 @@
 # OpenAlex
 
-> 对应模块: `sources/openalex.py`。**二期**。
+> 对应模块: `services/openalex.py`。**二期**。
 > 提供 OpenAlex ID 本身, 并补齐 DOI/PMID 与 OA 全文路由。
 
 ## 1. 访问入口

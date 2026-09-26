@@ -1,6 +1,6 @@
 # NCBI PMC ID 映射表
 
-> 对应模块: `sources/pmcid_csv.py`。**一期建议纳入** (每日更新, 独有 MID)。
+> 对应模块: `services/ncbi_ftp.py`。**一期已纳入** (每日更新, 独有 MID)。
 
 ## 1. 文件
 

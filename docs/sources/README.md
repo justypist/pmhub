@@ -1,15 +1,15 @@
 # 数据源文档
 
-> 对应模块: `sources/*.py`。每个文档对应一个待实现的摄取器。
+> 对应模块: `services/*.py`。每个文档对应一个待实现的 service。
 > 除标注 `[文档]` 者外均为实测。实测时间 2026-09-26。
 
 ## 索引
 
 | 文档 | 摄取器 | 优先级 | 下载量 | 一期 |
 | --- | --- | --- | --- | --- |
-| [epmc.md](epmc.md) | `sources/epmc.py` | 1 | 342 MiB | ✅ 主干 |
-| [pmc-oa.md](pmc-oa.md) | `sources/pmc.py` | 1 | 按需 (逐篇) | ✅ 垂直切片 |
-| [shadow.md](shadow.md) | `sources/shadow.py` | 1 | 种子约几十 MB | ✅ 索引 |
+| [epmc.md](epmc.md) | `services/europepmc.py` | 1 | 342 MiB | ✅ 主干 |
+| [pmc-oa.md](pmc-oa.md) | `services/pmc_s3.py` | 1 | 按需 (逐篇) | ✅ 垂直切片 |
+| [shadow.md](shadow.md) | `services/*` + `ingest/shadow` | 1 | 种子约几十 MB | ✅ 索引 |
 | [pmcid-csv.md](pmcid-csv.md) | `sources/pmcid_csv.py` | 2 | 243 MiB | 建议 |
 | [openalex.md](openalex.md) | `sources/openalex.py` | 3 | 659 GB | 二期 |
 | [semantic-scholar.md](semantic-scholar.md) | `sources/s2.py` | 3 | ~45 GB | 二期 |

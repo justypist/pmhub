@@ -1,6 +1,6 @@
 # 02 · Europe PMC
 
-> `services/europepmc.py` · 状态 **TODO** · 依赖: [00 net](00-net.md), [01 ids](01-ids.md)
+> `services/europepmc.py` · 状态 **DONE** · 依赖: [00 net](00-net.md), [01 ids](01-ids.md)
 > 一期主干。单份性价比最高的 ID 映射来源。
 
 ## 1. 目标
@@ -33,6 +33,7 @@ REST_BASE = "https://www.ebi.ac.uk/europepmc/webservices/rest"
 @dataclass(frozen=True, slots=True)
 class IdMapping:
     """主干文件的一行。三个字段都可能为 None。"""
+
     pmid: str | None
     pmcid: str | None
     doi: str | None
@@ -41,6 +42,7 @@ class IdMapping:
 @dataclass(frozen=True, slots=True)
 class LiteRecord:
     """REST resultType=lite 的记录。"""
+
     id: str
     source: str
     pmid: str | None
@@ -56,15 +58,11 @@ class LiteRecord:
     first_publication_date: str | None
 
 
-def iter_id_mappings(
-    http: HttpClient, *, limit: int | None = None
-) -> Iterator[IdMapping]:
+def iter_id_mappings(http: HttpClient, *, limit: int | None = None) -> Iterator[IdMapping]:
     """流式遍历主干文件。limit 行后立即断开, 不下载完整个文件。"""
 
 
-def iter_lite(
-    http: HttpClient, query: str, *, page_size: int = 1000
-) -> Iterator[LiteRecord]:
+def iter_lite(http: HttpClient, query: str, *, page_size: int = 1000) -> Iterator[LiteRecord]:
     """按 cursorMark 遍历检索结果。"""
 
 
@@ -118,14 +116,26 @@ def fetch_lite_metadata_archive(http: HttpClient, dest: Path) -> Path:
 
 ## 6. 验收标准
 
-- [ ] `iter_id_mappings(limit=1_000_000)` **下载量 < 20 MB** (实测约 8 MB)
-      用本地服务端记录已发送字节数验证
-- [ ] 解析出的 DOI 全部经归一, `https://doi.org/` 前缀不残留
-- [ ] 含空字段的行 (979,970 行有 PMCID 无 PMID) 正确产出 `None` 而不报错
-- [ ] `iter_lite` 分页在 1000 上限内, 能翻完 5 页以上
-- [ ] `fetch_fulltext_xml` 对不在 OA 集的 ID 返回 `None` (源返回 500)
-- [ ] 全部解析测试用 gz fixture, **不打网络**
-- [ ] 不 import `pmhub.*` 中除 `services.net` / `services.ids` 外的任何模块
+- [x] `iter_id_mappings(limit=1_000_000)` **下载量 < 20 MB**
+      (真打 EBI 实测 **3.01 MB**, 3.4 s)
+- [x] 解析出的 DOI 全部经归一, `https://doi.org/` 前缀不残留
+- [x] 含空字段的行 (979,970 行有 PMCID 无 PMID) 正确产出 `None` 而不报错
+- [x] `iter_lite` 分页在 1000 上限内, 能翻完 5 页以上 (真打实测 250 条 / 3 页)
+- [x] `fetch_fulltext_xml` 对不在 OA 集的 ID 返回 `None` (源返回 500)
+- [x] 全部解析测试用 gz fixture, **不打网络**
+- [x] 不 import `pmhub.*` 中除 `services.net` / `services.ids` 外的任何模块
+      (由契约测试自动扫描强制)
+
+### 真打实测 (2026-09-26)
+
+| 调用 | 结果 |
+| --- | --- |
+| `iter_id_mappings(limit=1_000_000)` | 100 万行, **下载 3.01 MB**, 3.4 s |
+| `iter_lite("SRC:PMC", page_size=100)` | 跨 3 页拿到 250 条, 无重复 |
+| `fetch_fulltext_xml("PMC3257301")` | 159,487 B XML |
+| `fetch_fulltext_xml("PMC13177175")` (CC BY-NC) | 95,107 B XML → **OA 含 NC 确认** |
+| `fetch_fulltext_xml("PMC13588171")` (非 OA) | `None` (源 500 + 匹配 path) |
+| `fetch_fulltext_xml("PMC99999999999")` | `None` (源 500 + 匹配 path) |
 
 ## 7. 风险与未知
 

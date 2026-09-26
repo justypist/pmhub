@@ -1,6 +1,6 @@
 # 一期 · PubMed 配套文件
 
-> `services/ncbi_ftp.py` · 状态 **TODO** · 依赖: [00 net](00-net.md)
+> `services/ncbi_ftp.py` · 状态 **DONE** · 依赖: [00 net](00-net.md)
 > 每日更新的 PMC-ids.csv.gz 与删除记录。体积小, 适合做增量维护。
 
 ## 1. 目标
@@ -34,6 +34,7 @@ FTP_PMC = "https://ftp.ncbi.nlm.nih.gov/pub/pmc"
 @dataclass(frozen=True, slots=True)
 class PmcIdRow:
     """PMC-ids.csv.gz 的一行 (12 列)。"""
+
     journal_title: str
     issn: str
     eissn: str
@@ -45,7 +46,7 @@ class PmcIdRow:
     pmcid: str | None
     pmid: str | None
     manuscript_id: str | None
-    release_date: str          # 实测取值含 'live', 不是 ISO 日期
+    release_date: str  # 实测取值含 'live', 不是 ISO 日期
 
 
 def iter_pmc_ids(http: HttpClient, *, limit: int | None = None) -> Iterator[PmcIdRow]:
@@ -114,12 +115,33 @@ Breast Cancer Res,1465-5411,1465-542X,2000,3,1,55,10.1186/bcr271,PMC13900,112507
 
 ## 6. 验收标准
 
-- [ ] `iter_pmc_ids(limit=1_000_000)` **下载量 < 25 MB**
-      (验证 `stream_lines` 提前断开真的生效, 而不是把 243 MB 拉完才截断)
-- [ ] `manuscript_id` 为空的行 (多数) 正确产出 `None`
-- [ ] `release_date` 保留原始字符串 (`live` 不被转成日期)
-- [ ] `fetch_deleted_pmids` 返回 `frozenset[str]`, 实测约 3 MB
-- [ ] 全部测试离线, 用 gz fixture
+- [x] `iter_pmc_ids(limit=1_000_000)` **下载量 < 25 MB**
+      (真打实测 **12.98 MB**, 4.6 s)
+- [x] `manuscript_id` 为空的行 (多数) 正确产出 `None`
+- [x] `release_date` 保留原始字符串 (`live` 不被转成日期)
+- [x] `fetch_deleted_pmids` 返回 `frozenset[str]`, 实测 **1,255,585** 条 (1.6 s)
+- [x] 全部测试离线, 用 gz fixture
+
+### 实现前全量复核修正的事实 (重要)
+
+**两个小清单的 URL 在原任务文档里是错的**。实测:
+
+| 文件 | 原文档写的 | 实测 |
+| --- | --- | --- |
+| `PMC-ids.csv.gz` | `/pub/pmc/PMC-ids.csv.gz` | ✅ 正确 |
+| `deleted.pmids.gz` | `/pub/pmc/deleted.pmids.gz` | ❌ **404**, 实际在 `/pubmed/deleted.pmids.gz` |
+| `id_list.txt.gz` | `/pub/pmc/id_list.txt.gz` | ❌ **404**, 实际在 `/pubmed/id_list.txt.gz` |
+
+`/pub/pmc/` 目录实测只剩 `PMC-ids.csv.gz` / `_PMC-ids.csv.gz` / `readme.txt`
+(readme 说明旧的打包文件 2026-08 起全部移除, 转到 PMC Cloud Service)。
+
+**`id_list.txt.gz` 不是「全 PMID 清单」**, 实测 1,971,826 行里有四种形态:
+纯数字 1,630,721 / `数字+R` 316,145 / `数字+A` 24,960 / 16~17 位数字 378,563。
+且**不是 4000 万条的 PMID 全集** (新 PMID 不在其中; PMC13900 的 PMID `11250746`
+实测也不在)。它只覆盖旧记录 —— **「用它与 EPMC diff 求增量」这个用法不成立**,
+增量策略要在 `ingest/` 重新设计。service 只做 IO 与切行, 形态判断交给上层。
+
+**`deleted.pmids.gz`** 实测 1,255,585 行全部为纯数字 (2893 ~ 42,762,072)。
 
 ## 7. 风险与未知
 

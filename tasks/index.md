@@ -41,15 +41,19 @@ tests/
 └── fixtures/              # gz / json / 种子字节等离线样本
 ```
 
-**一期只创建 `src/pmhub/services/` 与 `tests/services/` + `tests/fixtures/`**。
 `core/` 与 `ingest/` 一期不建空目录 (空包会干扰覆盖率统计与 import 扫描)。
 
-需要同步改的两处配置:
+一期同步改的两处配置 (已落地):
 
-- **`[tool.coverage.report]`** —— `services/net.py` 有大量网络分支无法离线覆盖,
-  需要按文件配 `exclude_also` 或加 `# pragma: no cover`, 否则一期覆盖率会很难看
-- **`[tool.ruff.lint.per-file-ignores]`** —— 一期新增 `tests/services/**`,
-  现有的 `"tests/**"` 已能覆盖, 无需改动
+- **`[tool.coverage.report]`** —— `services/net.py` 里只有真实 socket 出错才会
+  走到的分支 (超时 / 连接重置 / 读到一半断流) 无法离线覆盖, 已在 `exclude_also`
+  里逐条排除。注意 `exclude_also` 的值是**正则**, 含括号的语句必须转义
+  (`except \(OSError, ...\)`), 否则静默不匹配。
+- **`[tool.ruff.lint.per-file-ignores]`** —— `"tests/**"` 追加了
+  `D403` / `PLR0913` / `PLR2004` (测试里的 docstring 常以被测函数名开头,
+  且断言里出现字面量是正常的)。
+
+一期实测覆盖率 **100%** (654 语句 / 166 分支)。
 
 关键在于 `services/` 完全不知道 pmhub 的业务概念 (work / UUID / SQLite / 合并)。
 它只回答「这个网站有什么数据, 怎么取, 长什么样」。映射到业务模型是 `ingest/` 的事。
@@ -67,10 +71,10 @@ tests/
 
 | # | 任务 | service | 依赖 | 状态 |
 | --- | --- | --- | --- | --- |
-| 00 | [共享传输层](phase-1/00-net.md) | `services/net.py` | — | TODO |
-| 01 | [ID 规范化](phase-1/01-ids.md) | `services/ids.py` | — | TODO |
-| 02 | [Europe PMC](phase-1/02-europepmc.md) | `services/europepmc.py` | 00, 01 | TODO |
-| 03 | [PubMed 配套文件](phase-1/03-ncbi-ftp.md) | `services/ncbi_ftp.py` | 00 | TODO |
+| 00 | [共享传输层](phase-1/00-net.md) | `services/net.py` | — | **DONE** |
+| 01 | [ID 规范化](phase-1/01-ids.md) | `services/ids.py` | — | **DONE** |
+| 02 | [Europe PMC](phase-1/02-europepmc.md) | `services/europepmc.py` | 00, 01 | **DONE** |
+| 03 | [PubMed 配套文件](phase-1/03-ncbi-ftp.md) | `services/ncbi_ftp.py` | 00 | **DONE** |
 
 两个 source 都是**单文件下载**, 体积小 (342 MB / 243 MB), 当天可跑通。
 
@@ -179,10 +183,17 @@ tests/
 | --- | --- |
 | 解析逻辑 | **全部离线**, 用 fixture 字节, 不碰网络。CI 无网络必须能过 |
 | 纯函数 | `ids.py` / `bencode.py` 逐个边界 |
-| 契约测试 | **自动扫描 `src/pmhub/services/` 的 import**, 断言不出现 `pmhub.core` / `pmhub.ingest` / `pmhub.cli` |
-| 网络调用 | 不打网络; 需要时用注入的 `HttpClient` 假实现 |
+| 契约测试 | **自动扫描 `src/pmhub/services/`**: import 黑名单 / 白名单, 零第三方依赖, 不 print, 不读环境变量, 无业务词汇, 只有 `net.py` 能碰网络栈 |
+| 网络调用 | 不打网络; 传输层是**结构性接口** (`net.HttpTransport`), service 可以收到一个只实现所需方法的假实现 |
 
 契约测试是这套架构的关键保障 —— 靠人自觉不引业务模块是不可靠的。
+它同时**防住了「测试打真网络」**: 只要某个 service 绕过 `net.py` 自己 import
+`urllib.request`, 契约测试立刻失败。
+
+⚠️ **service 收的是路径而不是绝对 URL** (如 `/pub/pmc/PMC-ids.csv.gz`) ——
+origin 由端点提供。写成绝对 URL 会绕过端点策略, 且测试注入的本地服务端拦不住它。
+契约测试因此把 `urllib.request` 也列进了黑名单 (`urllib.parse` 只是字符串处理,
+不在其列)。
 
 ## 6. 通用事实 (所有任务共用)
 

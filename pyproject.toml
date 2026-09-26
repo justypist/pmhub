@@ -29,6 +29,7 @@ dev = [
 target-version = "py314"
 line-length = 100
 src = ["src"]
+extend-exclude = ["tasks"]
 
 [tool.ruff.lint]
 select = ["ALL"]
@@ -55,7 +56,7 @@ ignore = [
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["INP001", "S101"]
+"tests/**" = ["INP001", "S101", "D403", "PLR0913", "PLR2004"]
 "src/pmhub/__init__.py" = ["D104"]
 "src/pmhub/cli.py" = ["T201"]
 
@@ -86,6 +87,11 @@ source = ["pmhub"]
 exclude_also = [
     "if TYPE_CHECKING:",
     "if __name__ == .__main__.:",
+    # 只有真实 socket 出错时才会走到 (超时 / 连接重置 / 读到一半断流), 离线测不到
+    "except \\(OSError, http\\.client\\.HTTPException\\) as exc:",
+    "except \\(urllib\\.error\\.URLError, TimeoutError, http\\.client\\.HTTPException\\) as exc:",
+    "raise TransientError\\(msg, url=url\\) from exc",
+    "raise TransientError\\(msg, url=target\\) from exc",
 ]
 
 [tool.ty.src]

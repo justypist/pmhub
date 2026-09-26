@@ -5,13 +5,16 @@
 
 ## 文档 → 模块 映射
 
+> ⚠️ 本目录是**调研文档**, 记录的是写代码之前实测到的事实与当时的设计意图。
+> 实际落点与命名以 [../tasks/](../tasks/index.md) 为准。
+
 | 文档 | 对应模块 | 内容 |
 | --- | --- | --- |
 | [design.md](design.md) | — | 一期设计 (schema / 模块 / 合并语义 / 步骤) |
-| [ids.md](ids.md) | `ids.py` | ID 体系, 规范化规则, 交叉映射来源对照 |
-| [storage.md](storage.md) | `db.py` / `store.py` | SQLite 实测能力, 性能基线, 存储策略, schema 依据 |
-| [fetch.md](fetch.md) | `fetch.py` | 各源限流额度, HTTP 行为, 重试与断点 |
-| [sources/](sources/README.md) | `sources/*.py` | 逐个数据源的形态, 入口, 抓取方式 |
+| [ids.md](ids.md) | `services/ids.py` | ID 体系, 规范化规则, 交叉映射来源对照 |
+| [storage.md](storage.md) | `core/db.py` / `core/store.py` | SQLite 实测能力, 性能基线, 存储策略, schema 依据 |
+| [fetch.md](fetch.md) | `services/net.py` | 各源限流额度, HTTP 行为, 重试与断点 |
+| [sources/](sources/README.md) | `services/*.py` | 逐个数据源的形态, 入口, 抓取方式 |
 | [environment.md](environment.md) | — | 本机运行时与工具链核对 |
 
 ## 关键结论
