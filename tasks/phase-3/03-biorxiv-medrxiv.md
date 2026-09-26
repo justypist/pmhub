@@ -51,6 +51,7 @@ class PreprintDetail:
 @dataclass(frozen=True, slots=True)
 class PublishedMapping:
     """预印本 DOI ↔ 正式发表 DOI。"""
+
     preprint_doi: str
     published_doi: str
     published_journal: str | None

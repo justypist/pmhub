@@ -45,9 +45,7 @@ def iter_dump(http: HttpClient, *, limit: int | None = None) -> Iterator[Researc
     """遍历 dump。分文件 ≤10 GB 的 tar, 内含 gz, 每行一条 JSON。"""
 
 
-def search(
-    http: HttpClient, query: str, *, page_size: int = 100
-) -> tuple[ResearchProduct, ...]:
+def search(http: HttpClient, query: str, *, page_size: int = 100) -> tuple[ResearchProduct, ...]:
     """Graph API 检索。"""
 
 

@@ -29,12 +29,13 @@ HTTP_BASE = "https://api.base-search.net"
 @dataclass(frozen=True, slots=True)
 class BaseRecord:
     """BASE 的 Dublin Core + 扩展记录。"""
+
     identifier: str
     title: tuple[str, ...]
     creator: tuple[str, ...]
     doi: str | None
     publication_date: str | None
-    source: str | None            # 内容提供方
+    source: str | None  # 内容提供方
     language: tuple[str, ...]
     url: tuple[str, ...]
 

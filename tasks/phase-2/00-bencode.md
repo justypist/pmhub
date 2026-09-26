@@ -27,7 +27,8 @@
 @dataclass(frozen=True, slots=True)
 class TorrentFile:
     """种子内的一个文件。"""
-    path: tuple[str, ...]     # 路径分量, 如 ('10.1000', 'abc.pdf')
+
+    path: tuple[str, ...]  # 路径分量, 如 ('10.1000', 'abc.pdf')
     length: int
 
     @property
@@ -38,8 +39,9 @@ class TorrentFile:
 @dataclass(frozen=True, slots=True)
 class Torrent:
     """解析后的种子。"""
+
     name: str
-    info_hash: bytes              # 20 字节 SHA-1
+    info_hash: bytes  # 20 字节 SHA-1
     files: tuple[TorrentFile, ...]
     total_size: int
 

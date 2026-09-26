@@ -41,7 +41,8 @@ KNOWN_MIRRORS = (
 @dataclass(frozen=True, slots=True)
 class TorrentRef:
     """清单里的一个种子引用。"""
-    filename: str              # 'sm_00000000-00009999.torrent'
+
+    filename: str  # 'sm_00000000-00009999.torrent'
     url: str
     doi_range: tuple[str, str]  # 从文件名解析出的 DOI 号段
 
@@ -49,9 +50,10 @@ class TorrentRef:
 @dataclass(frozen=True, slots=True)
 class DoiShard:
     """一个分片解析后的结果。"""
+
     ref: TorrentRef
     info_hash: bytes
-    dois: tuple[str, ...]      # 抽取出的 DOI (原始形态, 未归一)
+    dois: tuple[str, ...]  # 抽取出的 DOI (原始形态, 未归一)
 
 
 def probe_mirrors(http: HttpClient) -> tuple[str, ...]:
@@ -70,9 +72,7 @@ def parse_shard(torrent_bytes: bytes) -> DoiShard:
     """解析种子, 抽取 DOI。"""
 
 
-def iter_doi_shards(
-    http: HttpClient, base: str, *, limit: int | None = None
-) -> Iterator[DoiShard]:
+def iter_doi_shards(http: HttpClient, base: str, *, limit: int | None = None) -> Iterator[DoiShard]:
     """遍历全部分片。"""
 ```
 

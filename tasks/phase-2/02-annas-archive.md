@@ -34,6 +34,7 @@ TORRENTS_JSON = "https://annas-archive.gd/dyn/torrents.json"
 @dataclass(frozen=True, slots=True)
 class TorrentEntry:
     """torrents.json 的一条。"""
+
     url: str
     group_name: str
     btih: str
@@ -51,6 +52,7 @@ class TorrentEntry:
 @dataclass(frozen=True, slots=True)
 class GroupStats:
     """按 group_name 聚合的统计。"""
+
     group_name: str
     count: int
     total_data_size: int
@@ -69,9 +71,7 @@ def group_stats(entries: Sequence[TorrentEntry]) -> tuple[GroupStats, ...]:
     """按组聚合统计。"""
 
 
-def filter_group(
-    entries: Sequence[TorrentEntry], group: str
-) -> tuple[TorrentEntry, ...]:
+def filter_group(entries: Sequence[TorrentEntry], group: str) -> tuple[TorrentEntry, ...]:
     """按 group_name 过滤。"""
 
 

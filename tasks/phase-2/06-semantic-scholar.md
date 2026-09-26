@@ -36,10 +36,11 @@ class ExternalIds:
 
     ⚠️ jsonl 里键名实测是小写 'externalids', API 返回驼峰 'externalIds'。
     """
+
     corpus_id: int | None
     doi: str | None
-    pubmed: str | None           # PMID
-    pubmed_central: str | None   # PMCID (裸数字, 无 PMC 前缀)
+    pubmed: str | None  # PMID
+    pubmed_central: str | None  # PMCID (裸数字, 无 PMC 前缀)
     arxiv: str | None
     mag: str | None
     acl: str | None

@@ -35,7 +35,7 @@ class DoajArticle:
     title: str | None
     journal_issn: tuple[str, ...]
     publication_date: str | None
-    fulltext_links: tuple[str, ...]   # link[].type == "fulltext"
+    fulltext_links: tuple[str, ...]  # link[].type == "fulltext"
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,9 +63,7 @@ def fetch_journal_csv(http: HttpClient, dest: Path) -> Path:
     """下载期刊 CSV (25.6 MB), 含 23,544 种期刊。"""
 
 
-def oai_iter_records(
-    http: HttpClient, *, prefix: str = "oai_doaj"
-) -> Iterator[DoajArticle]:
+def oai_iter_records(http: HttpClient, *, prefix: str = "oai_doaj") -> Iterator[DoajArticle]:
     """OAI harvest。ListRecords 每页 300 条。"""
 ```
 

@@ -24,18 +24,33 @@
 
 ```python
 API_BASE = "https://articlemeta.scielo.org/api/v1"
-COLLECTIONS = ("scl", "mex", "arg", "chl", "col", "esp", "cri", "cub", "ury", "ven", "bol", "per", "ecu", "par")
+COLLECTIONS = (
+    "scl",
+    "mex",
+    "arg",
+    "chl",
+    "col",
+    "esp",
+    "cri",
+    "cub",
+    "ury",
+    "ven",
+    "bol",
+    "per",
+    "ecu",
+    "par",
+)
 
 
 @dataclass(frozen=True, slots=True)
 class ScieloArticle:
-    code: str                     # 如 'S0034-89102020000100100'
+    code: str  # 如 'S0034-89102020000100100'
     collection: str
     doi: str | None
     title: str | None
     journal_title: str | None
     publication_date: str | None
-    fulltexts: Mapping[str, Mapping[str, str]]   # {'pdf': {'pt': url}, 'html': {...}}
+    fulltexts: Mapping[str, Mapping[str, str]]  # {'pdf': {'pt': url}, 'html': {...}}
 
 
 def iter_identifiers(
@@ -44,9 +59,7 @@ def iter_identifiers(
     """列举某集合的文章 code (用 limit/offset 分页)。"""
 
 
-def get_article(
-    http: HttpClient, code: str, collection: str
-) -> ScieloArticle | None:
+def get_article(http: HttpClient, code: str, collection: str) -> ScieloArticle | None:
     """取单篇完整元数据。"""
 
 

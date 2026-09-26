@@ -33,8 +33,8 @@ class CoreWork:
     title: str | None
     abstract: str | None
     year_published: int | None
-    download_url: str | None      # ⭐ 自托管 PDF 直链
-    full_text: str | None         # ⭐ 正文
+    download_url: str | None  # ⭐ 自托管 PDF 直链
+    full_text: str | None  # ⭐ 正文
     publisher: str | None
     language: str | None
 

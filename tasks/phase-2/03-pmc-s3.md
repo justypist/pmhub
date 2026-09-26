@@ -33,6 +33,7 @@ INVENTORY_PREFIX = "inventory-reports/pmc-oa-opendata/metadata"
 @dataclass(frozen=True, slots=True)
 class InventoryEntry:
     """S3 Inventory 的一行 (4 列, 无表头)。"""
+
     bucket: str
     key: str
     last_modified: str
@@ -57,6 +58,7 @@ class InventoryPart:
 @dataclass(frozen=True, slots=True)
 class ArticleMeta:
     """metadata/<PMCID>.<version>.json 的原生内容。"""
+
     pmcid: str
     version: int
     pmid: int | None
@@ -83,9 +85,7 @@ def fetch_manifest(http: HttpClient, day: str) -> InventoryManifest:
     """取某天的 manifest。"""
 
 
-def iter_inventory(
-    http: HttpClient, manifest: InventoryManifest
-) -> Iterator[InventoryEntry]:
+def iter_inventory(http: HttpClient, manifest: InventoryManifest) -> Iterator[InventoryEntry]:
     """流式遍历清单。跳过 404 的 part 与幻影行。"""
 
 

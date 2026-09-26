@@ -29,10 +29,10 @@ S3_BUCKET = "arxiv"
 
 @dataclass(frozen=True, slots=True)
 class ArxivRecord:
-    arxiv_id: str               # 如 '1304.1068'
-    datestamp: str              # YYYY-MM-DD
+    arxiv_id: str  # 如 '1304.1068'
+    datestamp: str  # YYYY-MM-DD
     sets: tuple[str, ...]
-    doi: str | None             # 作者自行登记才有
+    doi: str | None  # 作者自行登记才有
     journal_ref: str | None
     title: str | None
     deleted: bool
@@ -40,7 +40,7 @@ class ArxivRecord:
 
 @dataclass(frozen=True, slots=True)
 class BulkFile:
-    filename: str               # 'arXiv_pdf_2301_001.tar'
+    filename: str  # 'arXiv_pdf_2301_001.tar'
     yymm: str
     seq_num: int
     num_items: int

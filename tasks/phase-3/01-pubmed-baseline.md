@@ -33,6 +33,7 @@ FTP_PUBMED = "https://ftp.ncbi.nlm.nih.gov/pubmed"
 @dataclass(frozen=True, slots=True)
 class PubmedIds:
     """一条 PubMed 记录里的全部 ArticleId。"""
+
     pmid: str
     doi: str | None
     pmc: str | None

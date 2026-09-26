@@ -31,7 +31,7 @@ class OaLocation:
     url: str | None
     url_for_pdf: str | None
     url_for_landing_page: str | None
-    host_type: str | None       # 'repository' | 'publisher'
+    host_type: str | None  # 'repository' | 'publisher'
     version: str | None
     license: str | None
     evidence: str | None
@@ -41,7 +41,7 @@ class OaLocation:
 class UnpaywallRecord:
     doi: str
     is_oa: bool
-    oa_status: str | None       # gold / hybrid / bronze / green / closed
+    oa_status: str | None  # gold / hybrid / bronze / green / closed
     best_oa_location: OaLocation | None
     oa_locations: tuple[OaLocation, ...]
     first_oa_location: OaLocation | None

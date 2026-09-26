@@ -37,6 +37,7 @@ class WorkIds:
 
     ⚠️ 只有这 4 个键。实测没有 pmcid, 也没有 arxiv。
     """
+
     openalex: str
     doi: str | None
     mag: str | None
@@ -49,8 +50,8 @@ class OALocation:
     pdf_url: str | None
     landing_page_url: str | None
     license: str | None
-    version: str | None      # submittedVersion / acceptedVersion / publishedVersion
-    id: str | None           # 可能是 'pmh:oai:pubmedcentral.nih.gov:<n>'
+    version: str | None  # submittedVersion / acceptedVersion / publishedVersion
+    id: str | None  # 可能是 'pmh:oai:pubmedcentral.nih.gov:<n>'
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,9 +83,7 @@ def get_work_by_doi(http: HttpClient, doi: str) -> Work | None:
     """按 DOI 查单条。"""
 
 
-def iter_works_by_ids(
-    http: HttpClient, scheme: str, values: Sequence[str]
-) -> Iterator[Work]:
+def iter_works_by_ids(http: HttpClient, scheme: str, values: Sequence[str]) -> Iterator[Work]:
     """按 ID 批量查 (filter=ids.pmid:... 等), per-page 上限 200。"""
 ```
 

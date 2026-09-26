@@ -36,13 +36,14 @@ ESEARCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
 @dataclass(frozen=True, slots=True)
 class IdConvRecord:
     """ID Converter 的一条转换结果。"""
+
     pmid: str | None
     pmcid: str | None
     doi: str | None
     mid: str | None
     is_live: bool | None
     release_date: str | None
-    versions: tuple[IdConvVersion, ...]   # versions=yes 时才有
+    versions: tuple[IdConvVersion, ...]  # versions=yes 时才有
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,9 +71,7 @@ def search_pmc_by_date(
     """按 [pmcrdat] 日期区间查询命中数。"""
 
 
-def search_pmc_incremental(
-    http: HttpClient, *, start: str, end: str
-) -> tuple[str, ...]:
+def search_pmc_incremental(http: HttpClient, *, start: str, end: str) -> tuple[str, ...]:
     """按 [pmcrdat] 拿增量 ID 列表 (分页拉完)。"""
 ```
 
