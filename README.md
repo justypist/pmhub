@@ -45,6 +45,3 @@ uv run prek run --all-files # 在全部文件上运行所有 hook
 
 - **pre-commit** — 文件卫生检查, ruff format, ruff check
 - **pre-push** — 追加 ty 类型检查与 pytest
-
-> 注意: `no-commit-to-branch` 保护 `main` / `master`, 需在特性分支上提交。
-> 紧急情况可 `git commit --no-verify` 绕过.

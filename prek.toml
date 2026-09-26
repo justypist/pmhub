@@ -56,11 +56,6 @@ id = "check-json5"
 id = "pretty-format-json"
 args = ["--autofix", "--indent=2", "--no-ensure-ascii"]
 
-[[repos.hooks]]
-id = "no-commit-to-branch"
-args = ["--branch=main", "--branch=master"]
-stages = ["pre-commit"]
-
 [[repos]]
 repo = "local"
 
