@@ -132,7 +132,11 @@ def fetch_lite_metadata_archive(http: HttpClient, dest: Path) -> Path:
 ### 节流必须做, 但没有官方数字
 
 实测突发会 503 (12 次紧连 → 第 5~10 次 503), 建议 ≤ 2~3 rps。
-**阈值是推测的**, 需在实现时用实际请求探明并写进 `HostPolicy`。
+**阈值是推测的**, 需在实现时用实际请求探明并写进该端点的
+`rate` (见 [00 net](00-net.md#两个旋钮的分工-关键设计点))。
+
+注意: **只看 REST API 这条支线需要节流**。`iter_id_mappings` 走 FTP 单文件下载,
+不受此限 —— 它要的是并发而非限速。
 
 出处: [../docs/fetch.md §1](../../docs/fetch.md#1-限流额度汇总)
 

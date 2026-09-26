@@ -78,6 +78,39 @@ class HttpClient:
         """按端点的并发上限并行处理一批 URL。"""
 ```
 
+### 预置端点
+
+一期只需这几个。**注意绝大多数 `rate=None`** —— 理由见下面的分工说明。
+
+```python
+FTP_EBI = "https://ftp.ebi.ac.uk"
+FTP_NCBI = "https://ftp.ncbi.nlm.nih.gov"
+PMC_S3 = "https://pmc-oa-opendata.s3.amazonaws.com"
+
+ENDPOINTS: Mapping[str, Endpoint] = {
+    # 单文件 / 批量下载: 只受并发与带宽限制
+    "epmc-bulk": Endpoint("epmc-bulk", FTP_EBI, max_in_flight=4, timeout=120.0),
+    "ncbi-bulk": Endpoint("ncbi-bulk", FTP_NCBI, max_in_flight=4, timeout=120.0),
+    # 分页 API: 需要限速
+    "epmc-api": Endpoint("epmc-api", f"{FTP_EBI}/europepmc/webservices/rest",
+                         max_in_flight=2, rate=2.0),
+}
+```
+
+二期/三期按需在各自的 service 里追加, 或集中到这里 (取决于是否跨 service 共用):
+
+| 端点 | 参数要点 | 出处 |
+| --- | --- | --- |
+| `pmc-object` | `max_in_flight=100`, `rate=None` —— 935 万个对象靠并发 | [二期 03](../phase-2/03-pmc-s3.md) |
+| `pmc-inventory` | `max_in_flight=4`, `rate=None` | [二期 03](../phase-2/03-pmc-s3.md) |
+| `scihub` | `max_in_flight=1`, `rate=0.5` —— **反爬, 不是配额** | [二期 01](../phase-2/01-scihub.md) |
+| `annas-list` | `max_in_flight=2`, `rate=None` | [二期 02](../phase-2/02-annas-archive.md) |
+| `openalex-api` | `rate=100.0`, `daily_budget=10_000` | [二期 04](../phase-2/04-openalex.md) |
+| `unpaywall-api` | `rate=5.0`, `daily_budget=100_000` | [二期 05](../phase-2/05-unpaywall.md) |
+| `ncbi-api` | `rate=3.0` | [三期 00](../phase-3/00-ncbi-eutils.md) |
+| `doaj` | `rate=2.0` | [三期 07](../phase-3/07-doaj.md) |
+| `core` | ⚠️ **5 次/10 秒是滑动窗口**, 令牌桶表达不了, 需加窗口参数 | [三期 04](../phase-3/04-core.md) |
+
 ### 两个旋钮的分工 (关键设计点)
 
 这是本模块**唯一容易设计错的地方**。

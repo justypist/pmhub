@@ -82,7 +82,8 @@ def iter_search(
 
 **5 次 / 10 秒** 是滑动窗口, 与「每秒 N 次」的令牌桶模型不同。
 
-→ 任务 00 的 `HostPolicy` 需要能表达这种形态, 或者 CORE 这个 service
+→ [一期 00](../phase-1/00-net.md#预置端点) 的 `Endpoint` 需要能表达这种形态,
+或者 CORE 这个 service
 **自带一个滑动窗口限流器**。这是任务 00 实现时要考虑的边界情况。
 
 出处: [../docs/fetch.md §1](../../docs/fetch.md#1-限流额度汇总)

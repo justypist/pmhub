@@ -4,7 +4,9 @@
 > **每个阶段一个目录, 只放当期任务** —— 上期未做的顺延, 已完成的不再保留在此。
 > 实现前先读 §3 的服务契约。调研依据见 [../docs/](../docs/README.md), 各任务只引用不重复。
 
-## 1. 分层
+## 1. 分层与目录布局
+
+逻辑分层:
 
 ```
 services/   业务无关: 每站一个。只负责「取数 + 解析成该站的原生记录」
@@ -13,8 +15,49 @@ core/       ids / db / store: UUIDv7 + SQLite + 合并
 cli.py      薄壳
 ```
 
+物理落点 (包根为 `src/pmhub/`, 由 `uv_build` 的默认约定决定):
+
+```
+src/pmhub/
+├── __init__.py
+├── cli.py                 # 薄壳, 唯一允许 print 的模块
+├── services/              # 业务无关层 —— 一期只动这里
+│   ├── __init__.py
+│   ├── net.py             # 一期 00
+│   ├── ids.py             # 一期 01
+│   ├── europepmc.py       # 一期 02
+│   ├── ncbi_ftp.py        # 一期 03
+│   └── ...                # 二期/三期逐个添加
+├── core/                  # 业务层 —— 二期起建
+│   ├── __init__.py
+│   ├── db.py
+│   └── store.py
+└── ingest/                # 业务层 —— 二期起建
+    └── __init__.py
+
+tests/
+├── services/
+│   └── test_*.py
+└── fixtures/              # gz / json / 种子字节等离线样本
+```
+
+**一期只创建 `src/pmhub/services/` 与 `tests/services/` + `tests/fixtures/`**。
+`core/` 与 `ingest/` 一期不建空目录 (空包会干扰覆盖率统计与 import 扫描)。
+
+需要同步改的两处配置:
+
+- **`[tool.coverage.report]`** —— `services/net.py` 有大量网络分支无法离线覆盖,
+  需要按文件配 `exclude_also` 或加 `# pragma: no cover`, 否则一期覆盖率会很难看
+- **`[tool.ruff.lint.per-file-ignores]`** —— 一期新增 `tests/services/**`,
+  现有的 `"tests/**"` 已能覆盖, 无需改动
+
 关键在于 `services/` 完全不知道 pmhub 的业务概念 (work / UUID / SQLite / 合并)。
 它只回答「这个网站有什么数据, 怎么取, 长什么样」。映射到业务模型是 `ingest/` 的事。
+
+### 路径约定
+
+任务文档写 `services/net.py` 时, **一律指 `src/pmhub/services/net.py`**。
+测试对称地指 `tests/services/test_net.py`。
 
 ## 2. 当期任务
 
@@ -87,7 +130,7 @@ cli.py      薄壳
 
 **禁止**:
 
-- `pmhub.db` / `pmhub.store` / `pmhub.ingest` / `pmhub.cli`
+- `pmhub.core.*` / `pmhub.ingest.*` / `pmhub.cli`
 - 任何提及 `work` / `holding` / UUID / SQLite 的代码
 - 任何第三方库 (项目保持 `dependencies = []`)
 
@@ -136,7 +179,7 @@ cli.py      薄壳
 | --- | --- |
 | 解析逻辑 | **全部离线**, 用 fixture 字节, 不碰网络。CI 无网络必须能过 |
 | 纯函数 | `ids.py` / `bencode.py` 逐个边界 |
-| 契约测试 | **自动扫描 `services/` 的 import**, 断言不出现 `pmhub.db` / `pmhub.store` 等 |
+| 契约测试 | **自动扫描 `src/pmhub/services/` 的 import**, 断言不出现 `pmhub.core` / `pmhub.ingest` / `pmhub.cli` |
 | 网络调用 | 不打网络; 需要时用注入的 `HttpClient` 假实现 |
 
 契约测试是这套架构的关键保障 —— 靠人自觉不引业务模块是不可靠的。
