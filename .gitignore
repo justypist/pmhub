@@ -16,6 +16,9 @@ dist/
 coverage.xml
 htmlcov/
 
+# 数据
+data/
+
 # 工具缓存
 .ruff_cache/
 .ty_cache/
