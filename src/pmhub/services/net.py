@@ -40,6 +40,14 @@ logger = logging.getLogger(__name__)
 FTP_EBI = "https://ftp.ebi.ac.uk"
 FTP_NCBI = "https://ftp.ncbi.nlm.nih.gov"
 EPMC_REST = "https://www.ebi.ac.uk/europepmc/webservices/rest"
+PMC_S3 = "https://pmc-oa-opendata.s3.amazonaws.com"
+OPENALEX_S3 = "https://openalex.s3.amazonaws.com"
+OPENALEX_API = "https://api.openalex.org"
+UNPAYWALL_API = "https://api.unpaywall.org"
+S2_API = "https://api.semanticscholar.org"
+S2_SAMPLES = "https://s3-us-west-2.amazonaws.com"
+SCI_HUB = "https://sci-hub.ru"
+ANNAS = "https://annas-archive.gd"
 
 _CHUNK = 1 << 20
 _ERROR_BODY_LIMIT = 8192
@@ -141,6 +149,27 @@ ENDPOINTS: Mapping[str, Endpoint] = {
     "epmc-bulk": Endpoint("epmc-bulk", FTP_EBI, max_in_flight=4, timeout=120.0),
     "ncbi-bulk": Endpoint("ncbi-bulk", FTP_NCBI, max_in_flight=4, timeout=120.0),
     "epmc-api": Endpoint("epmc-api", EPMC_REST, max_in_flight=2, rate=2.0),
+    # 935 万个 metadata JSON 靠并发而不是限速: 单对象约 0.81 s, 100 并发约 21 小时
+    "pmc-object": Endpoint("pmc-object", PMC_S3, max_in_flight=100, timeout=60.0),
+    # S3 Inventory: 每天 15 个 part, 每个约 20 MB
+    "pmc-inventory": Endpoint("pmc-inventory", PMC_S3, max_in_flight=4, timeout=120.0),
+    # 单分区最大 400 MB; 数百个分区要断点续传
+    "openalex-s3": Endpoint("openalex-s3", OPENALEX_S3, max_in_flight=4, timeout=120.0),
+    # 带 key 时 $1/天 ≈ 1 万请求; 匿名额度是小一个量级的 1000
+    "openalex-api": Endpoint(
+        "openalex-api", OPENALEX_API, max_in_flight=2, rate=100.0, daily_budget=10_000
+    ),
+    # 硬配额 10 万/天: 超了必须失败而不是变慢
+    "unpaywall-api": Endpoint(
+        "unpaywall-api", UNPAYWALL_API, max_in_flight=2, rate=5.0, daily_budget=100_000
+    ),
+    # 免费 key 是 1 RPS (匿名是全局共享的 1000 req/s, 实测极拥堵)
+    "s2-api": Endpoint("s2-api", S2_API, max_in_flight=1, rate=1.0),
+    "s2-bulk": Endpoint("s2-bulk", S2_SAMPLES, max_in_flight=4, timeout=120.0),
+    # 低速是反爬 (DDoS-Guard 同 IP 频次触发封禁), 不是配额
+    "scihub": Endpoint("scihub", SCI_HUB, max_in_flight=1, rate=0.5, retries=3),
+    "annas-list": Endpoint("annas-list", ANNAS, max_in_flight=2, retries=3),
+    "annas-torrent": Endpoint("annas-torrent", ANNAS, max_in_flight=4, timeout=60.0, retries=3),
 }
 
 

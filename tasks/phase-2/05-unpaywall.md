@@ -1,6 +1,6 @@
 # 10 · Unpaywall
 
-> `services/unpaywall.py` · 状态 **TODO** · 依赖: [00 net](../phase-1/00-net.md), [01 ids](../phase-1/01-ids.md)
+> `services/unpaywall.py` · 状态 **DONE** · 依赖: [00 net](../phase-1/00-net.md)
 > 二期。OA 全文路由的补充, 与 [OpenAlex](04-openalex.md) 互补。
 
 ## 1. 目标
@@ -90,15 +90,19 @@ snapshot from OpenAlex."*
 ## 5. 依赖
 
 - [00 net](../phase-1/00-net.md) —— 网络 IO
-- [01 ids](../phase-1/01-ids.md) —— DOI 归一 (URL 里的 DOI 必须已归一)
+
+⚠️ **不依赖 [01 ids](../phase-1/01-ids.md)** —— URL 里的 DOI 由调用方保证已归一
+(`10.1038/nature12373` 这种裸形态), service 只做 URL 拼装。
+按 URL 里的值原样发出 (`GET /v2/{doi}?email=...`)。
 
 ## 6. 验收标准
 
-- [ ] `email` 是**必填参数**, 缺失时抛 `ValueError` (不发出无 email 的请求)
-- [ ] 422 (假邮箱) 能正确冒泡为可诊断的错误, 不被当成「未找到」
-- [ ] 解析出 `oa_locations` 全部条目, 不止 best
-- [ ] `updated` 字段**不被使用** (可在 dataclass 里直接省略)
-- [ ] 测试用 JSON fixture, 离线
+- [x] `email` 是**必填参数**, 缺失或形态不对时抛 `ValueError` (不发出无 email 的请求)
+- [x] 422 (假邮箱) 冒泡为 `InvalidEmail`, **不被当成「未找到」**
+- [x] 解析出 `oa_locations` 全部条目, 不止 best
+- [x] `updated` 字段**不被使用** (dataclass 里直接省略)
+- [x] 测试用 JSON fixture (三份真实响应), 离线
+- [x] ruff / ty / pytest 全绿, 覆盖率 100%
 
 ## 7. 风险与未知
 
@@ -107,7 +111,9 @@ snapshot from OpenAlex."*
 若目标是「把 OpenAlex 的 2.2 亿 DOI 全部路由一遍」, 10 万/天需要 2200 天。
 → **Unpaywall 只能做增量富化, 不能做全量建表**。全量路由必须走 OpenAlex 快照。
 
-一期/二期都要注意: 配额要按天记账, 否则容易被限。
+配额已按天记账: 端点配了 `daily_budget=100_000`, 计数器落
+`<state_dir>/quota/unpaywall-api.json`, **进程重启不重置**, 用尽时抛
+`QuotaExceeded` (硬失败, 不是静默变慢)。
 
 ### 与 OpenAlex 的关系
 
@@ -115,9 +121,46 @@ snapshot from OpenAlex."*
 **两者数据应高度一致**, 但 Unpaywall 的 `oa_locations` 更完整。
 
 **建议**: 全量走 OpenAlex, 对「OpenAlex 说有 OA 但没 pdf_url」的那 33% 用 Unpaywall 补。
-这样能把 10 万/天的额度用在刀刃上。
+这样能把 10 万/天的额度用在刀刃上。service 为此提供了 `repository_pdf_urls`
+(去重、保持源顺序的仓储版直链), 实测能从 Nature 那篇兜到 arXiv 版。
 
 ### 邮箱的处理
 
 服务契约要求 **不读环境变量** (见 [契约 §3.3](../index.md#33-状态与副作用))。
 email 必须由调用方传入。**CLI 层从配置读取**, service 不管来源。
+
+## 8. 实现后的实测更正
+
+### ⚠️ 源侧 404 回的是 HTML 页, 不是 JSON
+
+`GET /v2/10.9999/does-not-exist-xyz?email=...` → **404 + `<html>...Not Found</html>`**
+(Flask 的默认错误页)。所以「不存在」的判据**只能是状态码 404**,
+不能像 OpenAlex 那样去看响应体里的 `error` 字段。实现按状态码判断。
+
+### ⚠️ `updated` 字段: 顶层是时间戳, location 上是 `"deprecated"`
+
+原文档笼统说「`updated` 是字面值 `deprecated`」—— 实测**两层不一样**:
+
+| 位置 | 实测值 |
+| --- | --- |
+| 记录顶层 `updated` | `"2026-08-26T18:58:27Z"` (正常时间戳) |
+| `best_oa_location.updated` | **`"deprecated"`** |
+| `oa_locations[].updated` | **`"deprecated"`** |
+
+两层含义不同、极易用错, 所以实现里**两个都不收进 dataclass**, 变更检测一律走
+OpenAlex 的水位线。原文档的结论 (「不能用来做变更检测」) 成立, 但成因要写对。
+
+### 邮箱校验: `@` 就够
+
+实测 `typist@gmail.com` / `someone@somewhere.edu` 都返回 200 (源侧只判「像不像
+真实邮箱」, 不查域名是否存在), 而 `fake@fake.fake` 会 422。
+实现只做最低限度检查 (`@` 存在且非空), 把源侧 422 作为权威判据冒泡成
+`InvalidEmail`。
+
+### 422 的响应体是 JSON, 可用作诊断
+
+```json
+{"HTTP_status_code": 422, "error": true, "message": "Please use your own email address..."}
+```
+
+`InvalidEmail.body` 里带着它, 便于调用方定位配置问题。

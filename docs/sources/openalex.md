@@ -71,9 +71,20 @@
 
 | ID | 形式 |
 | --- | --- |
-| PMCID | `pmh:oai:pubmedcentral.nih.gov:<数值>` |
-| arXiv | `pmh:oai:arXiv.org:<id>` |
+| PMCID | ⚠️ 实测是 `oai:pubmedcentral.nih.gov:<数值>` (**不带 `pmh:`**; `pmh_id` 字段实测为 `null`) |
+| arXiv | `oai:arXiv.org:<id>` `[文档]` |
 | arXiv (另一形式) | DOI `10.48550/arxiv.XXXX` (type=preprint) |
+
+实测样例 (2026-09-22 分区):
+
+```json
+{"id": "oai:pubmedcentral.nih.gov:4515980", "is_oa": true, "pdf_url": null,
+ "license": "cc-by-nc", "version": "submittedVersion",
+ "landing_page_url": "https://www.ncbi.nlm.nih.gov/pmc/articles/4515980"}
+```
+
+⚠️ 注意这种 location 的 `pdf_url` 常常是 `null` (只给 landing page), 所以
+「有 PMC location」不等于「有 PMC 直链」。
 
 覆盖率不保证: 实测最近 12 个 `part_0000` 分区 (3,841,377 条) 中 **71,328 条 (1.86%)**
 带 pubmedcentral location。注意这是最新变更分区样本, 不代表全库比例。

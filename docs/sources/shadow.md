@@ -165,14 +165,26 @@ channel='scihub'  landing_url = magnet URI (或 torrent 文件 URL)
 has_pdf=1         license_code = NULL (无逐篇许可字段)
 ```
 
-### ⚠️ 实现前必须验证: DOI 在种子内部的确切形态
+### ⚠️ 实测结论: 种子内部**没有 DOI** (2026-09-26 补)
 
-已知 Sci-Hub 的种子**按 DOI 号段命名** (`sm_00000000-00009999` 对应 DOI
-`0.00000000`–`0.00009999`/10.xxxx 形式), 但种子**内部**的文件路径如何编码 DOI
-**尚未实测**。
+上面这段的猜测**已被实测推翻**。三处分片 (`sm_00000000-00099999` /
+`sm_40000000-40099999` / `sm_87500000-87599999`) 的内部形态完全一致:
 
-这决定整个解析逻辑能否成立。实施顺序上先跑 `pmh ingest shadow --probe`
-(只探形态, 不落库) 确认, 再写解析。
+```
+info.name  = '00000000'
+info.files = 100 条, 形如 libgen.scimag00000000-00000999.zip
+```
+
+即**分片内的 100 个文件是 Libgen scimag 的「记录号段」压缩包**, 号是 Libgen 的
+内部记录号, **与 DOI 没有算术关系**。
+
+后果: 「从种子文件列表抽 DOI」**不成立**, 只能给出号段覆盖。要拿到 DOI 必须引入
+Libgen/AA 侧的 scimag 元数据 (`scihub___dois-2022-02-12.7z`, 500 MB, 需 7z)。
+详尽的实测记录见 [../../tasks/phase-2/01-scihub.md](../../tasks/phase-2/01-scihub.md) §7
+与 [00-bencode.md](../../tasks/phase-2/00-bencode.md) §7。
+
+另: 分片名实测是 `sm_00000000-00099999` (每个分片 10 万个记录号),
+`/scimag/` 回的是 **JSON 清单**而不是 HTML 目录页。
 
 ### 与既有 schema 的关系
 

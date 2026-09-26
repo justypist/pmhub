@@ -196,25 +196,28 @@ DOI 前缀剥离是**必须的**: EPMC 文件里 33,608,664 行 DOI 中有 **33,
 
 | 来源 | 入口 | 形态 |
 | --- | --- | --- |
-| Sci-Hub | `https://sci-hub.ru/scimag/` | **876 个 `.torrent`**, 按 DOI 号段每 10 万一片 |
+| Sci-Hub | `https://sci-hub.ru/scimag/` | **876 个 `.torrent`** (JSON 清单, 每片 10 万个记录号) |
 | Anna's Archive | `https://annas-archive.gd/dyn/torrents.json` | JSON, 25,497 条 (含 `scihub` 组 909 条) |
 
 流程:
 
-1. 拉清单 (JSON 直接解析; `.torrent` 目录页需解析 HTML 列表)
-2. 下载 `.torrent` 小文件 → 存进 `blob` 表 (种子约 20~200 KB, 不落磁盘)
+1. 拉清单 (两个入口都回 JSON, 不需 HTML 解析)
+2. 下载 `.torrent` 小文件 → 存进 `blob` 表 (种子约 20~290 KB, 不落磁盘)
 3. **bencode 解析** (`bencode.py`, 纯函数) → 取出种子内的文件列表
-4. 从文件路径/名称中抽出 DOI → 规范化 → `attach` 到已有 work + 写 `holding`
-   (`channel='scihub'`, `landing_url` = magnet URI)
-5. `torrents.json` 里的 `scihub` 组 (909 条) 提供 magnet link 与容量, 直接可用无需下载种子
+4. ⚠️ **种子内部没有 DOI** (实测推翻, 见 [sources/shadow.md](sources/shadow.md)) ——
+   取到的是 `libgen.scimag<start>-<end>.zip` 这类 **Libgen 记录号段**。
+   所以这一步只能建「号段覆盖」, 落 `holding` (`channel='scihub'`,
+   `landing_url` = magnet URI); **DOI ↔ 记录号的映射要另找来源**
+5. `torrents.json` 里的 `scihub` 组 (909 条) 提供 magnet link 与容量,
+   无需下载种子即可拿到 infohash
 
-### ⚠️ 实现前必须验证的一件事
+### ⚠️ 已验证 (2026-09-26): 种子内部不是 DOI
 
-**DOI 在种子文件列表里的确切形态尚未实测**。已知的是 Sci-Hub 的种子按 DOI 号段命名
-(`sm_00000000-00009999`), 但种子**内部**的文件路径如何编码 DOI 需要先探一个真实种子确认。
+原计划「先跑 `probe` 探形态」已执行, 结论是**最坏的那种**: 种子内是 Libgen 的
+记录号段而非 DOI (证据见 [sources/shadow.md](sources/shadow.md))。
 
-这一步是整个摄取器的前提 —— 如果 DOI 不是直接可解析的, 方案要调整。所以实施顺序上
-把它排在写解析逻辑之前 (见 §11 第 7 步的 `probe` 子命令)。
+因此 §6 第 4 步的「抽出 DOI」不成立, 一期的价值调整为「号段覆盖 + infohash +
+做种元信息」。补 DOI 映射需要 AA 的 `scihub___dois-2022-02-12.7z` (需 7z, 三期再评估)。
 
 ### ⚠️ 7z 的工具链缺口
 

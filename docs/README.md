@@ -30,10 +30,12 @@
    任何其他单文件都做不到。详见 [sources/epmc.md](sources/epmc.md)。
 
 3. **OpenAlex 的 `ids` 字段里没有 PMCID, 也没有 arXiv ID**。`has_pmcid` 恒为 0,
-   `ids.arxiv` 不是合法 filter。这两个 ID 只能从 `locations[].id` 的
-   `pmh:oai:pubmedcentral.nih.gov:<n>` / `pmh:oai:arXiv.org:<id>` 形式解析, 覆盖率不保证。
+   `ids.arxiv` 不是合法 filter。这两个 ID 只能从 `locations[].id` 解析, 覆盖率不保证。
    **PMCID 必须以 Europe PMC 文件为准**, OpenAlex 只作补充。
-   详见 [sources/openalex.md](sources/openalex.md)。
+   ⚠️ 实测更正: 真实 jsonl 里的形式是 **`oai:pubmedcentral.nih.gov:<n>`**,
+   前缀**不带 `pmh:`** (上面那条 `pmh:oai:` 的写法来自文档, 实测不成立)。
+   详见 [sources/openalex.md](sources/openalex.md) 与
+   [../tasks/phase-2/04-openalex.md](../tasks/phase-2/04-openalex.md)。
 
 4. **Crossref 记录不含 PMID/PMCID**, 对 ID 映射只贡献 DOI ↔ 出版商/类型/ISSN。
    详见 [sources/crossref.md](sources/crossref.md)。
@@ -52,5 +54,13 @@
 
 8. **项目决策: 渠道选择不纳入版权风险考量** (2026-09-26, 用户决定)。
    **影子图书馆类来源 (Anna's Archive / Sci-Hub) 一期接入**, 形态是**只建索引的「有无」**:
-   拉 torrent 清单 + 解析种子内的 DOI, 不下载 94 TB 内容。详见
+   拉 torrent 清单 + 解析种子内的**记录号段**, 不下载 94 TB 内容。详见
    [sources/shadow.md](sources/shadow.md)。
+
+9. ⚠️ **影子库的种子内部没有 DOI** (2026-09-26 实测, 推翻了写代码前的猜测)。
+   Sci-Hub / AA 的 `scihub` 组分片里, 100 个文件全是
+   `libgen.scimag<start>-<end>.zip` —— **Libgen scimag 的记录号**, 与 DOI 无关。
+   所以一期只能建「号段覆盖」; DOI ↔ 记录号的映射要靠 AA 的
+   `scihub___dois-2022-02-12.7z` (500 MB, 需 7z)。详见
+   [sources/shadow.md](sources/shadow.md) 与
+   [../tasks/phase-2/01-scihub.md](../tasks/phase-2/01-scihub.md) §7。

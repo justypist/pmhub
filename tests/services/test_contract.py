@@ -16,12 +16,16 @@ from pathlib import Path
 import pytest
 
 SERVICES_DIR = Path("src/pmhub/services")
+# 允许跨 service 复用的模块。二期起 `annas` 复用 `scihub` 的号段解析
+# (两边分片字节完全相同), 所以它必须在这份白名单里 —— 否则上面的
+# `from pmhub.services import scihub` 会被拦下。
 ALLOWED_PMHUB_MODULES = frozenset(
     {
         "pmhub.services",
         "pmhub.services.net",
         "pmhub.services.ids",
         "pmhub.services.bencode",
+        "pmhub.services.scihub",
     }
 )
 FORBIDDEN_PREFIXES = ("pmhub.core", "pmhub.ingest", "pmhub.cli")
@@ -46,13 +50,20 @@ def parsed(path: Path) -> ast.Module:
 
 
 def imported_modules(path: Path) -> set[str]:
-    """模块里出现的全部 import 目标 (含 ``from`` 与 ``import`` 两种写法)."""
+    """模块里出现的全部 import 目标 (含 ``from`` 与 ``import`` 两种写法).
+
+    ``from pmhub.services import scihub`` 这种写法只报 ``pmhub.services``,
+    白名单检查会被绕过 —— 所以把 ``from pmhub.services import X`` 展开成
+    ``pmhub.services.X``, 与 ``from pmhub.services.scihub import Y`` 同等对待。
+    """
     found: set[str] = set()
     for node in ast.walk(parsed(path)):
         if isinstance(node, ast.Import):
             found.update(alias.name for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module is not None:
             found.add(node.module)
+            if node.module == "pmhub.services":
+                found.update(f"pmhub.services.{alias.name}" for alias in node.names)
     return found
 
 

@@ -1,0 +1,20 @@
+{
+  "creationTimestamp": "1790298000000",
+  "destinationBucket": "arn:aws:s3:::pmc-oa-opendata",
+  "fileFormat": "CSV",
+  "fileSchema": "Bucket, Key, LastModifiedDate, ETag",
+  "files": [
+    {
+      "MD5checksum": "8cb281fa2ae396516d15eeafe299e538",
+      "key": "inventory-reports/pmc-oa-opendata/metadata/data/part-a.csv.gz",
+      "size": 3173
+    },
+    {
+      "MD5checksum": "2ed72dc5912c4db7980a1a25c9d40d27",
+      "key": "inventory-reports/pmc-oa-opendata/metadata/data/part-b.csv.gz",
+      "size": 12
+    }
+  ],
+  "sourceBucket": "pmc-oa-opendata",
+  "version": "2016-11-30"
+}

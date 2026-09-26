@@ -21,27 +21,34 @@ cli.py      薄壳
 src/pmhub/
 ├── __init__.py
 ├── cli.py                 # 薄壳, 唯一允许 print 的模块
-├── services/              # 业务无关层 —— 一期只动这里
+├── services/              # 业务无关层 —— 一/二期只动这里
 │   ├── __init__.py
 │   ├── net.py             # 一期 00
 │   ├── ids.py             # 一期 01
 │   ├── europepmc.py       # 一期 02
 │   ├── ncbi_ftp.py        # 一期 03
-│   └── ...                # 二期/三期逐个添加
-├── core/                  # 业务层 —— 二期起建
+│   ├── bencode.py         # 二期 00
+│   ├── scihub.py          # 二期 01
+│   ├── annas.py           # 二期 02
+│   ├── pmc_s3.py          # 二期 03
+│   ├── openalex.py        # 二期 04
+│   ├── unpaywall.py       # 二期 05
+│   ├── s2.py              # 二期 06
+│   └── ...                # 三期逐个添加
+├── core/                  # 业务层 —— 三期起建
 │   ├── __init__.py
 │   ├── db.py
 │   └── store.py
-└── ingest/                # 业务层 —— 二期起建
+└── ingest/                # 业务层 —— 三期起建
     └── __init__.py
 
 tests/
 ├── services/
 │   └── test_*.py
-└── fixtures/              # gz / json / 种子字节等离线样本
+└── fixtures/              # gz / json / jsonl / 种子字节等离线样本
 ```
 
-`core/` 与 `ingest/` 一期不建空目录 (空包会干扰覆盖率统计与 import 扫描)。
+`core/` 与 `ingest/` 一/二期不建空目录 (空包会干扰覆盖率统计与 import 扫描)。
 
 一期同步改的两处配置 (已落地):
 
@@ -84,16 +91,36 @@ tests/
 
 | # | 任务 | service | 依赖 | 状态 |
 | --- | --- | --- | --- | --- |
-| 00 | [BitTorrent 种子解析](phase-2/00-bencode.md) | `services/bencode.py` | — | TODO |
-| 01 | [Sci-Hub](phase-2/01-scihub.md) | `services/scihub.py` | 00, 二-02 | TODO |
-| 02 | [Anna's Archive](phase-2/02-annas-archive.md) | `services/annas.py` | 00 | TODO |
-| 03 | [PMC OA (S3)](phase-2/03-pmc-s3.md) | `services/pmc_s3.py` | 00 | TODO |
-| 04 | [OpenAlex](phase-2/04-openalex.md) | `services/openalex.py` | 00 | TODO |
-| 05 | [Unpaywall](phase-2/05-unpaywall.md) | `services/unpaywall.py` | 00 | TODO |
-| 06 | [Semantic Scholar](phase-2/06-semantic-scholar.md) | `services/s2.py` | 00 | TODO |
+| 00 | [BitTorrent 种子解析](phase-2/00-bencode.md) | `services/bencode.py` | — | **DONE** |
+| 01 | [Sci-Hub](phase-2/01-scihub.md) | `services/scihub.py` | 00, 二-02 | **DONE** |
+| 02 | [Anna's Archive](phase-2/02-annas-archive.md) | `services/annas.py` | 00 | **DONE** |
+| 03 | [PMC OA (S3)](phase-2/03-pmc-s3.md) | `services/pmc_s3.py` | 00 | **DONE** |
+| 04 | [OpenAlex](phase-2/04-openalex.md) | `services/openalex.py` | 00 | **DONE** |
+| 05 | [Unpaywall](phase-2/05-unpaywall.md) | `services/unpaywall.py` | 00 | **DONE** |
+| 06 | [Semantic Scholar](phase-2/06-semantic-scholar.md) | `services/s2.py` | 00 | **DONE** |
 
 ⚠️ 一期/二期编号不对应: 一期 00/01 是编号, 二期 00 与一期 01/02 无关系。
 跨期依赖写全路径 (如「二-02」指 `phase-2/02-annas-archive.md`)。
+
+**二期实现前的实测推翻了若干任务文档里的事实**, 逐条记在各任务的
+「实现后的实测更正」小节里, 其中影响方案的几条:
+
+- **影子库的种子内部没有 DOI** —— Sci-Hub 分片的 100 个文件是
+  `libgen.scimag<start>-<end>.zip` 这类 **Libgen scimag 记录号段**, 不是 DOI。
+  「从种子抽 DOI」不成立, 只能给号段覆盖; DOI 到记录号的映射要 Libgen 侧的
+  scimag 元数据 (AA 的 `scihub___dois-2022-02-12.7z`, 本机无 7z 解压能力)。
+  已实测三处分片 (0 / 4000 万 / 8750 万) 确认是同一形态。
+- **PMC S3 的「幻影行」不是「版本号异常」** —— 实测 `.319` 这个版本**真实存在**
+  (`PMC9701239.319` 有 metadata、有前缀), 而 `.1` 反而不存在;
+  `PMC10686310` 则是 `.1` 存在、`.319` 不存在。**版本号不单调, 不能靠阈值过滤**,
+  权威判据只有「对象是否存在」(GET 的 404)。
+- **AA 的 `scihub` 组 909 条 = Sci-Hub 的 876 条 + 33 条 embargo** —— 号段
+  `sm_87600000-…` 起是 Sci-Hub 冻结后新增的那一段, 所以 `embargo` 是「只在 AA 上」
+  的标记, 不是「种子不可用」。
+- **PMC S3 的清单回 XML 而不是 JSON** —— `ListObjectsV2` 的响应要走
+  `ElementTree`, 不能走 `get_json`。
+
+**二期实测覆盖率 100%** (1784 语句 / 470 分支, 669 个测试)。
 
 ### 三期 · [phase-3/](phase-3/) — 扩展覆盖与增量
 
@@ -131,6 +158,10 @@ tests/
 - `services/net.py` (一期 00)
 - `services/ids.py` (一期 01)
 - `services/bencode.py` (二期 00, 仅种子相关服务)
+- `services/scihub.py` (二期 01, 仅 `annas.py` 复用号段解析)
+
+⚠️ 这份白名单在测试里是 `ALLOWED_PMHUB_MODULES`。`from pmhub.services import X`
+这种写法会被展开成 `pmhub.services.X` 再比对 —— 否则换一种 import 写法就能绕过。
 
 **禁止**:
 
@@ -147,6 +178,8 @@ tests/
 - **不返回统一的「ID 多元组」** —— 返回该站的原生记录 (忠实反映源的结构)。
   映射到业务模型是 `ingest/` 的职责, 不是 service 的
 - 命名与源保持一致 (源的字段叫 `pmcid` 就叫 `pmcid`, 不要改名成 `pmc_id`)
+- ⚠️ **`work` 是禁用标识符** (契约 §3.1 用整词匹配强制)。OpenAlex 的实体本身就叫
+  `works`, 但类名用 `OAWork` / `OAIds` 绕开 —— 保留源语义的同时不引入业务词汇
 
 ### 3.3 状态与副作用
 
@@ -176,6 +209,10 @@ tests/
 6. 验收标准    可验证的完成条件 (复选框)
 7. 风险与未知  可能推翻方案的点
 ```
+
+⚠️ **§3 是设计草案, 不是最终接口** —— 实测结论与草案冲突时以实测为准,
+但**必须把冲突写进 §7** (原文档错在哪、实测是什么、代码为什么长这样)。
+二期的七个模块全部有这类小节, 这是「文档随实现演进」的落点。
 
 ## 5. 测试要求
 

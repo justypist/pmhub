@@ -55,11 +55,16 @@ GET /graph/v1/paper/DOI:10.1038/nature12373?fields=externalIds
 **单条记录同时给出 PMID + PMCID + DOI + arXiv ID + S2 corpusId** —— 这是其他任何
 单一来源都做不到的。
 
-### 解析注意
+### 解析注意 (2026-09-26 补, 已实测确认)
 
-- 实测 jsonl 样本中键名为**小写 `externalids`** (API 返回的是驼峰 `externalIds`)
-- 样本中很多记录该字段为 `null` (即无任何 ID)
-- JSONL 里 `externalids` 是**字符串化的 JSON**? 需在实现时确认 (样本中该字段形态与 API 不同)
+- jsonl 样本中**外层**键名是**全小写 `externalids`**; Graph API 返回**驼峰** `externalIds`
+  → 两处不一致, 解析要都认
+- **内层**却是驼峰: `MAG` / `CorpusId` / `ACL` / `PubMed` / `DOI` /
+  `PubMedCentral` / `DBLP` / `ArXiv` (缺失的值为 `null`, 不是键缺席)
+- `externalids` 是**嵌套对象**, **不是**字符串化的 JSON (实测 100/100 样本都是 dict)
+- ⚠️ **100 条样本里没有外层为 `null` 的记录** —— 但 2 亿条全量里确实存在,
+  解析必须容忍 (不能因为样本干净就省掉这个分支)
+- 顶层 `corpusid` 是 **int**, 内层 `CorpusId` 是**字符串**
 
 ### ID 前缀查询的坑 (实测)
 

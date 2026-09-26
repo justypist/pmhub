@@ -1,0 +1,32 @@
+[
+  {
+    "mtime": "Mon, 23 Mar 2026 21:04:56 GMT",
+    "name": "sm_00000000-00099999.torrent",
+    "size": 65097,
+    "type": "file"
+  },
+  {
+    "mtime": "Mon, 23 Mar 2026 21:04:57 GMT",
+    "name": "sm_00100000-00199999.torrent",
+    "size": 76467,
+    "type": "file"
+  },
+  {
+    "mtime": "Mon, 23 Mar 2026 21:05:12 GMT",
+    "name": "sm_40000000-40099999.torrent",
+    "size": 145382,
+    "type": "file"
+  },
+  {
+    "mtime": "Mon, 23 Mar 2026 21:05:24 GMT",
+    "name": "sm_87500000-87599999.torrent",
+    "size": 285099,
+    "type": "file"
+  },
+  {
+    "mtime": "Mon, 23 Mar 2026 21:05:24 GMT",
+    "name": "sm_90800000-90899999.torrent",
+    "size": 254285,
+    "type": "file"
+  }
+]

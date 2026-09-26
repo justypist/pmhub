@@ -1,0 +1,74 @@
+{
+  "PMC10000000.1": {
+    "citation": "Chic Med Exam. 1867 Jan;8(1):54-64.",
+    "doi": null,
+    "is_historical_ocr": true,
+    "is_manuscript": false,
+    "is_pmc_openaccess": true,
+    "is_retracted": false,
+    "license_code": "CC0",
+    "media_urls": [
+      "s3://pmc-oa-opendata/PMC10000000.1/chicmedex138556-0060.jpg?md5=83ffa86a228d7eca6e9e44e6243412ca"
+    ],
+    "mid": null,
+    "pdf_url": "s3://pmc-oa-opendata/PMC10000000.1/PMC10000000.1.pdf?md5=197257e1fc902ef0eec8621a209bdf38",
+    "pmcid": "PMC10000000",
+    "pmid": 37471719,
+    "text_url": "s3://pmc-oa-opendata/PMC10000000.1/PMC10000000.1.txt?md5=99ba87ee2350250a8795157da53cd7a9",
+    "title": "Editorial",
+    "version": 1,
+    "xml_url": "s3://pmc-oa-opendata/PMC10000000.1/PMC10000000.1.xml?md5=9bfe78a9077de44074a1e6604db8a57b"
+  },
+  "PMC10686310.1": {
+    "citation": "Rev Cardiovasc Med. 2022 May 19;23(5):183. doi: 10.31083/j.rcm2305183",
+    "doi": "10.31083/j.rcm2305183",
+    "is_historical_ocr": false,
+    "is_manuscript": false,
+    "is_pmc_openaccess": true,
+    "is_retracted": false,
+    "license_code": "CC BY",
+    "media_urls": [
+      "s3://pmc-oa-opendata/PMC10686310.1/2153-8174-23-5-183-g1.jpg?md5=43edd69d70ed1fdc105b6b134d8191ae",
+      "s3://pmc-oa-opendata/PMC10686310.1/2153-8174-23-5-183-g2.jpg?md5=167d671ae2214781e617319ae3d4fc19"
+    ],
+    "mid": null,
+    "pdf_url": "s3://pmc-oa-opendata/PMC10686310.1/PMC10686310.1.pdf?md5=a07db49207378a3cc53e84793044abe0",
+    "pmcid": "PMC10686310",
+    "pmid": 38031574,
+    "text_url": "s3://pmc-oa-opendata/PMC10686310.1/PMC10686310.1.txt?md5=dc558270194b954c4eb1214ec81f3035",
+    "title": "Review of Lipid-Lowering Therapy in Women from Reproductive to Postmenopausal Years",
+    "version": 1,
+    "xml_url": "s3://pmc-oa-opendata/PMC10686310.1/PMC10686310.1.xml?md5=e2db7614977a75684895e33b8281120f"
+  },
+  "PMC1234567.2": {
+    "citation": "J Test. 2026.",
+    "doi": null,
+    "is_historical_ocr": false,
+    "is_manuscript": true,
+    "is_pmc_openaccess": false,
+    "is_retracted": true,
+    "license_code": null,
+    "mid": "NIHMS999999",
+    "pmcid": "PMC1234567",
+    "pmid": null,
+    "title": "Author manuscript without a PDF",
+    "version": 2,
+    "xml_url": "s3://pmc-oa-opendata/PMC1234567.2/PMC1234567.2.xml?md5=aa"
+  },
+  "PMC9701239.319": {
+    "citation": "J Am Coll Health. Author manuscript; Available in PMC 2025 Jul 1.",
+    "doi": "10.1080/07448481.2022.2076106",
+    "is_historical_ocr": false,
+    "is_manuscript": true,
+    "is_pmc_openaccess": false,
+    "is_retracted": false,
+    "license_code": "TDM",
+    "mid": "NIHMS1836332",
+    "pmcid": "PMC9701239",
+    "pmid": 35623047,
+    "text_url": "s3://pmc-oa-opendata/PMC9701239.319/PMC9701239.319.txt?md5=8d698115bb2db3a1f17a853bda88443f",
+    "title": "“I just wanna be another person at school”: Disclosing Veteran Identity on Campus and Effects on Campus Engagement",
+    "version": 319,
+    "xml_url": "s3://pmc-oa-opendata/PMC9701239.319/PMC9701239.319.xml?md5=e1c8206826b7e0e22d7aa6978f029738"
+  }
+}

@@ -1,6 +1,6 @@
 # 03 · PMC OA (S3)
 
-> `services/pmc_s3.py` · 状态 **TODO** · 依赖: [00 net](../phase-1/00-net.md)
+> `services/pmc_s3.py` · 状态 **DONE** · 依赖: [00 net](../phase-1/00-net.md)
 > 一期主干。提供「许可 + 可用性」的唯一权威来源。
 
 ## 1. 目标
@@ -138,11 +138,15 @@ def list_versions(http: HttpClient, pmcid: str) -> tuple[int, ...]:
 
 → **拉清单前 HEAD 每个 part**; 失败重试或回退 T-1; 校验行数与 manifest 声明一致。
 
-### 坑 2: 幻影行
+### 坑 2: 指向不存在对象的行 (原文档称之为「幻影行」)
 
-约 **3.2 万行/天**指向不存在的 `PMC<id>.319` 版本 (实际只有 `.1`)。
+约 **3.2 万行/天**指向 bucket 里没有的 `metadata/PMC<id>.<version>.json`。
 
-→ 不能盲信 inventory 的 Key, 必须校验版本号合理性, 或以 GET 404 作权威判据。
+→ 不能盲信 inventory 的 Key, **以 GET 404 作权威判据**。
+
+⚠️ 但原文档的修正是「校验版本号合理性 (过滤 `.319`)」—— **实测证明这是错的**:
+`.319` 常常是真实版本, 而 `.1` 反而可能不存在。详见 §8 的实测更正。
+实现因此**不做版本号过滤**, 只用 `fetch_article_meta` 的 404 说话。
 
 出处: [../docs/sources/pmc-oa.md §6](../../docs/sources/pmc-oa.md) §6
 
@@ -155,33 +159,73 @@ def list_versions(http: HttpClient, pmcid: str) -> tuple[int, ...]:
 
 ## 7. 验收标准
 
-- [ ] `iter_inventory` 遇到 404 part 时不中断, 记录并跳过 (用 fixture + 假 HttpClient)
-- [ ] 幻影 `.319` 行被过滤 (版本号超出合理范围)
-- [ ] `fetch_article_meta` 对不存在对象返回 `None`
-- [ ] `ArticleMeta` 解析对**字段顺序变化**与**缺失字段**都正确
-- [ ] `list_versions` 实测 `PMC10686310` 只返回 `(1,)`, 不含幻影 `319`
-- [ ] 全部测试离线, 用 JSON fixture
-- [ ] 不 import `pmhub.*` 中除 `services.net` 外的任何模块
+- [x] `iter_inventory` 遇到 404 part 时不中断, 记录并跳过 (用 fixture + 本地服务端)
+- [x] **幻影行不做版本号过滤** —— 见 §8 的实测更正; 权威判据是对象是否存在
+- [x] `fetch_article_meta` 对不存在对象返回 `None`
+- [x] `ArticleMeta` 解析对**字段顺序变化**与**缺失字段**都正确
+- [x] `list_versions` 实测 `PMC10686310` 只返回 `(1,)`, 不含 `319`
+- [x] 全部测试离线, 用 JSON/gz fixture
+- [x] 不 import `pmhub.*` 中除 `services.net` 外的任何模块
+- [x] ruff / ty / pytest 全绿, 覆盖率 100%
 
 ## 8. 风险与未知
 
 ### 是不是应该走 boto3
 
-一期选纯 HTTPS。但 S3 Inventory 有 15 个 part、每个 20 MB、最多 250 MB,
-纯 HTTPS 完全够用。**二期若要并发拉全文对象 (8400 万个), 需要重新评估** ——
-届时可能值得引入 `boto3` 或异步客户端。
+一期选纯 HTTPS, 够用: inventory 15 个 part、每个约 20 MB。
+**二期若要并发拉全文对象 (8400 万个), 需要重新评估** —— 届时可能值得引入
+`boto3` 或异步客户端。端点已按「高并发、不限速」配置 (`max_in_flight=100`)。
 
-### manifest 的日期发现
+### manifest 的日期发现 — **已实测确认**
 
-没有官方 API 列出可用日期目录。需要**列举 `INVENTORY_PREFIX/` 前缀**拿目录列表
-(用 `delimiter=/`)。这依赖 ListObjectsV2 的行为, 需实测确认返回的 `CommonPrefixes` 格式。
+列举接口回 **XML** 而不是 JSON (`ListBucketResult` 带
+`http://s3.amazonaws.com/doc/2006-03-01/` 命名空间), 所以实现走
+`get_bytes` + `ElementTree.fromstring`, **不能走 `get_json`**。
+实测 `delimiter=/` 返回 34 个 `CommonPrefixes`: 32 个日期目录 + `data/` + `hive/`
+(日期要按正则过滤, 否则会把 `data/` 当成日期)。
 
-### 版本号合理范围
+`IsTruncated` + `NextContinuationToken` 已做分页处理。
 
-幻影行是 `.319`。但**合法的版本号上限是多少**不明 —— 实测平均 1.017 版本/PMCID。
-需要从数据里统计出真实分布再定阈值, 不要拍脑袋。
+### ⚠️ 版本号合理范围 — **实测推翻了「幻影行」的整条假设**
+
+原文档说 `.319` 是「指向不存在对象的幻影行」。实测**这个结论是错的, 方向反了**:
+
+| 观测 | 结果 |
+| --- | --- |
+| `PMC9701239` 的版本前缀 | **只有 `.319`**, 没有 `.1` |
+| `metadata/PMC9701239.319.json` | 200, 内容完整 (`mid` / `license` / `txt` / `xml`) |
+| `metadata/PMC9701239.1.json` | **404** |
+| `metadata/PMC10686310.1.json` | 200 |
+| `metadata/PMC10686310.319.json` | **404** |
+
+即: **`.319` 常常是真实存在的版本号**, 而同一个 PMCID 的 `.1` 可能根本不存在。
+真实分布 (单个 part, 276,581 行) 是:
+
+```
+.1 -> 267,234    .2 -> 8,856    .3 -> 155    .4 -> 35    .5 -> 9    .6 -> 2
+.319 -> 278      .358 -> 2      .2530 -> 7   .2665 -> 3
+```
+
+**版本号不单调、不能靠阈值过滤** —— 抽样的 12 个 `.319` 对象**全部 200**。
+所以实现里 `iter_inventory` **不过滤任何版本号**, 只如实产出;
+「这个版本到底存不存在」的判据只有一个: `fetch_article_meta` 的 GET 是否 404。
+这也让 `list_versions` (ListObjectsV2) 成为更可靠的发现路径。
+
+⚠️ **这条更正对 ingest 设计影响很大**: 原设计「过滤 `version > 阈值`」会**丢掉
+真实的元数据**。正确的增量做法是 inventory diff (Key + ETag + LastModifiedDate),
+而不是按版本号筛。
 
 ### 作者手稿的区分
 
 `author_manuscript/` 目录已取消, 靠 JSON 里的 `is_manuscript` 布尔位区分。
 该布尔位与 `is_pmc_openaccess` 有 0.8% 重叠, **语义未明**, 按两个独立布尔位处理即可。
+
+### 实现后的其他实测补充
+
+- **inventory 没有表头, 4 列全是带引号的字符串** —— 用 `csv.reader` 即可,
+  实测 276,581 行零列数偏差。
+- `object_url` 把 `s3://pmc-oa-opendata/<key>?md5=...` 转成
+  `https://pmc-oa-opendata.s3.amazonaws.com/<key>?md5=...`, **保留 `?md5=`**
+  (可直接做完整性校验, 无需额外请求)。
+- 元数据 JSON 里 `pmid` 是 **int**, `doi` / `mid` / `license_code` 可为 `null`;
+  `pdf_url` / `media_urls` 可能整个缺失 —— 全部按 key 取。
