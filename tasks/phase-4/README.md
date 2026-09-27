@@ -13,12 +13,12 @@
 | --- | --- |
 | `services/scihub_pdf.py` | 按 DOI 探测 / 下载 PDF (纯取数, 无业务概念) |
 | `services/net.py` | 新增 `scihub-pdf` 端点与 `HTTP_UA` (存储主机认浏览器 UA) |
-| `ingest/dois.py` | PMID → DOI (ID Converter 主 + Europe PMC 兜底) |
+| `ingest/dois.py` | PMID → DOI (读两份本地全量文件, 不查 API) |
 | `ingest/pdfs.py` | 探测 → 下载 → 回写 `pdf_path` |
 | `cli.py` | `pmh dois` / `pmh pdfs` / `pmh stats` |
 
 ```
-pmh dois -i data/pmids.csv -o data/withdoi.csv --email you@example.org
+pmh dois -i data/pmids.csv -o data/withdoi.csv
 pmh pdfs -i data/withdoi.csv -o data/result.csv -d /mnt/asset/pmhub/pdfs -j 32
 pmh stats -i data/result.csv
 ```
@@ -26,8 +26,11 @@ pmh stats -i data/result.csv
 产出 CSV 三列: `pmid,doi,pdf_path` (`pmh dois` 会多一列 `doi_source`)。
 `pdf_path` 为空 = 没下到。两轮命令都可**反复重跑**: 已有文件的记录跳过探测与下载。
 
-⚠️ 本次**没有**实现 02 (`core/` 状态库) 与 03 的 efetch 路线 —— 断点续跑改由
-文件系统 + 输出 CSV 承担 (见「偏离 2」), 这比原计划少一个包,
+⚠️ `pmh dois` **只读 `data/` 下的两份全量文件, 不查 API** (见「偏离 5」),
+所以不需要邮箱之类的身份参数。文件缺失时加 `--online` 下载 (两份合计 586 MiB)。
+
+⚠️ 本次**没有**实现 02 (`core/` 状态库) 与 04-cli 文档里的 `--stage` 三阶段 ——
+断点续跑改由文件系统 + 输出 CSV 承担 (见「偏离 2」), 这比原计划少一个包,
 且实测够用。
 
 ## 与其他期的关系
@@ -138,20 +141,19 @@ infohash、7z 那一整套二期结论在这条路线上全部不需要。
 `no_doi` / `not_in_scihub`, 并对 `36.3M–41.5M` 这一档**单独出一行统计**,
 因为它占了 11.4% 却只有 16% 命中, 是拖低总体的主因。
 
-### 7. ⚠️ 用 Europe PMC 取 DOI 会**系统性丢 6.5pp**
+### 7. ⚠️ 用小写来源取 DOI 会**系统性丢 6.5pp**
 
-一期选定的 `PMID_PMCID_DOI.csv.gz` (4235 万行) 与 EPMC REST 的 DOI 字段
-**全部是小写**。实测 3000 个样本: `has-uppercase=0`, `truly-mixed=0`。
+一期那两份 `PMID_PMCID_DOI.csv.gz` 与 EPMC REST 的 DOI 字段**全部是小写** ——
+实测 3000 个样本: `has-uppercase=0`, `truly-mixed=0`。在已经有 DOI、却在存储主机上
+404 的那批里打一遍大小写变体能救回一部分: 实测在 747 个 DOI 上, 梯子第 1 级
+(全小写) 净赚 **51 个 (6.8pp)**, 第 2 级再赚 5 个。
 
-在已经有 DOI、却在存储主机上 404 的那批里, 打一遍大小写变体能救回一部分 ——
-实测在 747 个 efetch 拿到的 DOI 上, 梯子第 1 级 (全小写) 净赚 **51 个 (6.8pp)**,
-第 2 级再赚 5 个。反过来说, **只有小写形式的来源本身就是有损的**。
-
-**结论: DOI 必须走 PubMed efetch** (`ArticleId IdType="doi"`), 它保留原始大小写。
-`ELocationID EIdType="doi"` 实测**不提供任何 ArticleId 之外的额外记录** (0/997),
-不必解析。
+**结论: 合并时必须有至少一份保留大小写的来源垫在前面。** 实际采用的是
+**NCBI `PMC-ids.csv.gz`** (实测 1136 万条里 **131 万条 (11.5%)** 带大写) 当主来源,
+EPMC 那份只补它没有的 PMID。⚠️ 顺序不能反 —— 反了覆盖率数字一样, 但命中率静默下滑。
 
 efetch 的 DOI 覆盖 (随机 1000 个): **93.7%**; 最老那一档 (PMID `< 5M`) 只有 **71.2%**。
+(efetch 这条路线最终没有采用, 数字留作对照。)
 
 ### 8. 体积与容量
 
@@ -180,7 +182,7 @@ efetch 的 DOI 覆盖 (随机 1000 个): **93.7%**; 最老那一档 (PMID `< 5M`
 | 00 | [读 xlsx 的 PMID 列](00-xlsx.md) | ~~`ingest/xlsx.py`~~ | **不做** (见下) |
 | 01 | [Sci-Hub PDF 取数](01-scihub-pdf.md) | `services/scihub_pdf.py` + `net.py` | **DONE** |
 | 02 | [core 最小可用层](02-core-operational.md) | ~~`core/`~~ | **不做** (见下) |
-| 03 | [ingest: PMID → DOI 映射](03-ingest.md) | `ingest/dois.py` | **DONE** (改用 ID Converter, 不是 efetch) |
+| 03 | [ingest: PMID → DOI 映射](03-ingest.md) | `ingest/dois.py` | **DONE** (离线: 读两份本地全量文件) |
 | 04 | [命令行与产出物](04-cli.md) | `cli.py` | **DONE** (命令名与产出与文档不同) |
 
 ### 偏离 1: 不做 00 —— 用户已经自己把 PMID 列抽出来了
@@ -201,8 +203,8 @@ efetch 的 DOI 覆盖 (随机 1000 个): **93.7%**; 最老那一档 (PMID `< 5M`
 - 下载: 目标文件已存在且大小与 `Content-Length` 一致就跳过 (`scihub_pdf.fetch`)
 - `--limit N` 作用在「跳过之后」, 所以是「**再**处理 N 条」, 天然支持分批推进
 
-所以 `core/` 不建, `dependencies` 保持 `[]`, schema 那一套留到真需要跨进程
-状态时再说。
+所以 `core/` 不建, schema 那一套留到真需要跨进程状态时再说。
+(`dependencies` 后来为 `tqdm` 破了一格, 见「偏离 6」。)
 
 ### 偏离 3: 命令名与产出
 
@@ -216,14 +218,70 @@ efetch 的 DOI 覆盖 (随机 1000 个): **93.7%**; 最老那一档 (PMID `< 5M`
 「未命中」的具体原因 (probe_error / download_error / not_in_scihub) **只在日志里**,
 不落 CSV —— 三列的产出是用户明确要的形态。
 
-### 偏离 4: 03 改用 ID Converter, 不是 PubMed efetch
+### 偏离 4: 03 先是改用 ID Converter, 后来又整个改成读本地全量文件
 
-原计划用 efetch 的 `ArticleId IdType="doi"`, 理由是「它保留原始大小写」。
-实测 **NCBI ID Converter 同样保留大小写** (`10.1128/AAC.05490-11` 原样返回),
-而响应体小一个量级、对回请求靠 `requested-id` 回显。所以主来源是 ID Converter。
+**第一版**用 ID Converter 当主来源、Europe PMC REST 兜底 —— 理由是 ID Converter
+保留大小写 (`10.1128/AAC.05490-11` 原样返回)。实测覆盖率 96.1%, 但要 **4.3 小时、
+9789 次请求** (ID Converter 3666 次 + EPMC 6163 次)。
 
-⚠️ 但实测的**命中分工与立项时的判断相反**: ID Converter 只在 PMC 有收录时回 DOI,
-全量清单上只覆盖 **16.8%**; **Europe PMC 兜底补到 96%**。兜底不是可选项。
+**现在**两个 API 都不用了, 改成读两份提前下好的全量文件 (见「偏离 5」):
+
+| 路线 | 覆盖率 | 耗时 | 网络请求 |
+| --- | --- | --- | --- |
+| ID Converter + Europe PMC REST | 96.1% | 4.3 小时 | 9789 次 |
+| 两份全量文件 | 96.1% | **80 秒** | 0 (文件在 `data/`) |
+
+⚠️ 大小写这条约束**没有让步**, 反而变强了: NCBI 的 `PMC-ids.csv.gz` 保留原始
+大小写 (实测 1136 万条里 **131 万条 (11.5%)** 带大写), 而它被放在 EPMC 之前 ——
+所以这份文件的 DOI 走一级探测就够, 只有 EPMC 补回来的那批才需要梯子。
+
+### 偏离 5: 只读提前缓存的全量文件, 不查实时 API
+
+**范围**: `pmh dois` 一条命令。其余端点盘过一遍, **没有可改的** —— 12 个服务实时
+API 的端点里, 除 ID Converter / eutils 外, 替代品要么源不提供 (bioRxiv / SciELO /
+J-STAGE), 要么需申请 (CORE / DOAJ), 要么官方已下线指向 OpenAlex (Unpaywall),
+要么无增量分区 (OpenAIRE 1.1 TB, 每次全量重下)。而 `pmh pdfs` 的存储主机探测是
+**结构性**现查 ——「某个 DOI 有没有全文」只存在于那台 nginx 的响应里, 没有离线替代
+(二期已两次实测: 876 个种子内部是 Libgen 记录号, 与 DOI 没有算术关系)。
+
+**落地**: 两份文件放 `./data/`, 缺了报错 (不静默降级), `--online` 才下。
+`--batch` / `--no-backfill` / `--email` 三个参数随之作废 —— 它们描述的两条路不在了。
+
+**实测 (733061 条全量)**: 80 秒, 704311 条拿到 DOI (**96.1%**), 其中 NCBI 146747
+条 / EPMC 557564 条。缺的 28742 条不在这两份文件里, 且 6088 条落在 `<5M` 那一档
+(该档 30496 条缺 20.0%)。
+
+⚠️ 走这条路的覆盖率与只跑 API 完全相同, 但**代价转移到了更新时间**: EPMC 那份
+每月 1 日覆盖、NCBI 那份每日更新, 而且都不支持增量 —— 重下就是 586 MiB。
+
+### 偏离 6: 为进度条破了一格依赖 —— 引入 `tqdm`
+
+`pmh dois` 有 70 秒的静默 (扫两份 5480 万行的 gz), `pmh pdfs` 有几十小时的静默
+(逐 DOI 探测 + 下载), 而原来的命令**一行都不打** —— 用户只能看见一个不动的光标。
+这是四期实跑时第一个被提出来的问题。
+
+**做法的边界**:
+
+| 层 | 有没有 tqdm | 理由 |
+| --- | --- | --- |
+| `services/` | ✗ | 零依赖契约仍由 `test_contract.py` 逐模块强制, 142 个契约测试全绿 |
+| `ingest/` | ✗ | 只回吐 `progress` 回调 (`dois.load_index(progress=...)` / `pdfs.Progress`), 不碰 stdout |
+| `cli.py` | ✓ | 画成什么样是 CLI 的事; `T201` (禁 print) 本来就只在这里放行 |
+
+于是 `dependencies = []` 这条从「全项目」收窄成「`services/`」, 见
+[design.md](../../docs/design.md) 的「明确不做」。这是个**有意的让步**, 不是疏忽 ——
+自己写一个 `\r` 刷新器能保住那条性质, 但那是重复造轮子。
+
+进度条实测形态 (`pmh dois` 全量, 80 秒):
+
+```
+ncbi 那份:  100%|██████████| 1.20G/1.20G [00:27<00:00, 43.9MB/s]
+epmc 那份:  100%|██████████| 2.03G/2.03G [00:55<00:00, 36.3MB/s]
+scan files: 100%|██████████| 2/2 [01:20<00:00, 40.18s/it]
+```
+
+总量取自 gzip 尾部的 `ISIZE` 字段 (两份都 <4 GiB, 不会溢出) —— 没别的办法预先
+知道解压后多大, 而按行数报进度要先数一遍行, 等于白扫一次。
 
 ## 实跑验证 (2026-09-27)
 

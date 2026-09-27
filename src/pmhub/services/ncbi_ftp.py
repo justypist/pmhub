@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from datetime import datetime
+    from pathlib import Path
 
     from pmhub.services.net import HttpTransport
 
@@ -113,6 +114,16 @@ def iter_pmc_ids(http: HttpTransport, *, limit: int | None = None) -> Iterator[P
                 yield parsed
             if limit is not None and count >= limit:
                 return
+
+
+def download_pmc_ids(http: HttpTransport, dest: Path) -> Path:
+    """把 ``PMC-ids.csv.gz`` (243 MiB) 下到 ``dest``.
+
+    支持断点续传 (落 ``<dest>.part``, 完成后原子改名); 解压与解析不在本模块职责内。
+    在线取数与离线解析分家的落点 —— :mod:`pmhub.ingest.dois` 平时只读本地文件,
+    只在文件缺失时才调这里。
+    """
+    return http.stream_to(PMC_IDS_PATH, dest, endpoint=ENDPOINT)
 
 
 def fetch_deleted_pmids(http: HttpTransport) -> frozenset[str]:

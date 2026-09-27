@@ -111,18 +111,32 @@ def _existing(raw: object) -> Path | None:
     return path if path.is_file() else None
 
 
+@dataclass(frozen=True, slots=True)
+class Progress:
+    """一轮处理的进度回调. ``None`` 的字段表示不需要这个事件.
+
+    给 CLI 画进度条用 —— 库代码自己不画。⚠️ 回调在**锁内**被调用, 必须轻量。
+    """
+
+    hit: Callable[[PdfRow], None] | None = None
+    miss: Callable[[PdfRow], None] | None = None
+    done: Callable[[PdfRow, int], None] | None = None
+
+
 def probe_all(
     http: HttpTransport,
     rows: Sequence[PdfRow],
     *,
     workers: int = DEFAULT_WORKERS,
     limit: int | None = None,
+    progress: Progress | None = None,
 ) -> tuple[list[PdfRow], dict[str, scihub_pdf.PdfRef]]:
     """并发探测, 返回 (处理后的行, PMID -> 命中引用).
 
     ⚠️ 探测失败 (403 / 429 / 5xx) **记成 ``probe_error``**, 不记成「没有」 ——
     把「没问到」混成「没有」会让报告失真, 也掩盖了被限流这件事。
     """
+    hooks = progress or Progress()
     todo = _select(rows, limit)
     hits: dict[str, scihub_pdf.PdfRef] = {}
     by_pmid: dict[str, PdfRow] = {row.pmid: row for row in todo}
@@ -134,23 +148,29 @@ def probe_all(
             by_pmid[row.pmid] = outcome.row
             if outcome.ref is not None:
                 hits[row.pmid] = outcome.ref
+                if hooks.hit is not None:
+                    hooks.hit(outcome.row)
+            elif hooks.miss is not None:
+                hooks.miss(outcome.row)
 
     _map(run, todo, workers)
     return [by_pmid.get(row.pmid, row) for row in rows], hits
 
 
-def download_all(
+def download_all(  # noqa: PLR0913 (http/root/rows/hits 是平级的输入, 不合并成对象)
     http: HttpTransport,
     root: Path,
     rows: Sequence[PdfRow],
     hits: dict[str, scihub_pdf.PdfRef],
     *,
     workers: int = DEFAULT_WORKERS,
+    progress: Progress | None = None,
 ) -> tuple[list[PdfRow], int]:
     """并发下载命中的记录; 返回 (处理后的行, 落盘总字节数).
 
     ``hits`` 里没有的 PMID 原样带过 (没命中或没探测过)。
     """
+    done = (progress or Progress()).done
     todo = [row for row in rows if row.pmid in hits and row.path is None]
     by_pmid: dict[str, PdfRow] = {row.pmid: row for row in rows}
     lock = threading.Lock()
@@ -165,11 +185,15 @@ def download_all(
             logger.warning("%s: %s", row.pmid, exc)
             with lock:
                 by_pmid[row.pmid] = _replace(row, reason=f"download_error: {exc}")
+                if done is not None:
+                    done(row, 0)
             return
         size = dest.stat().st_size
         with lock:
             by_pmid[row.pmid] = _replace(row, path=dest, size=size)
             state["bytes"] += size
+            if done is not None:
+                done(row, size)
 
     _map(run, todo, workers)
     return [by_pmid[row.pmid] for row in rows], state["bytes"]

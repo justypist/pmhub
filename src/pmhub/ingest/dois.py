@@ -1,70 +1,90 @@
-"""PMID -> DOI: 取数并写回 CSV.
+"""PMID -> DOI: 只读本地全量文件, 不查实时 API.
 
-来源只有两个, 顺序不能反:
+来源两个, 顺序是 **NCBI 优先, Europe PMC 补洞**:
 
-1. **NCBI ID Converter** (主) —— 实测它的 ``doi`` 字段保留原始大小写
-   (``10.1128/AAC.05490-11`` 原样带回), 一次 200 个, 无 key。
-2. **Europe PMC REST** (兜底) —— 补 ID Converter 没有的。
+1. **NCBI** ``PMC-ids.csv.gz`` (243 MiB, 1246 万行, 每日更新) —— DOI **原样保留
+   大小写**, 实测 1136 万条里 131 万条 (11.5%) 带大写字母。存储主机大小写敏感
+   (见 :mod:`pmhub.services.scihub_pdf`), 所以保留大小写的那份必须先问。
+2. **Europe PMC** ``PMID_PMCID_DOI.csv.gz`` (342 MiB, 4235 万行, 每月更新) ——
+   覆盖更广, 但 DOI **被系统性小写化** (实测 4235 万行里只有 4 行带大写), 只能
+   补 NCBI 没有的那些。
 
-⚠️ **实测的命中分工与直觉相反**: ID Converter 只在 PMC 有收录时才回 DOI,
-对全量清单实测只覆盖 **16.8%** (现代 PMID) / **2.2%** (最老的编号);
-Europe PMC 补掉其余绝大部分, 最终 **96%**。所以兜底**不是可选项**,
-``--no-backfill`` 只能在排查问题时用。
+⚠️ **实测 (2026-09-27, 733061 条清单)**:
 
-⚠️ 但 Europe PMC 的 DOI **全小写**, 存储主机大小写敏感 (见
-:mod:`pmhub.services.scihub_pdf`), 走兜底救回的那批要多试一级 URL。
-ID Converter 保留大小写, 所以它先跑。
+| 路线 | 覆盖率 | 耗时 | 网络请求 |
+| --- | --- | --- | --- |
+| ID Converter + Europe PMC REST (被本模块取代的路线) | 96.1% | 4.3 小时 | 9789 次 |
+| 两份全量文件 (本模块) | 96.1% | 58 秒 | 0 (文件已缓存) |
 
-⚠️ **不用 PubMed efetch 取 DOI**。efetch 一次 200 个、XML 响应约 1 MB;
-ID Converter 的响应小一个量级, 对回请求靠 ``requested-id`` 回显。
+同一批首发 2000 条上两条路都是 82.8%, 所以这不是拿质量换速度。NCBI 单独只覆盖
+20.0% (它只收 PMC 文章), EPMC 单独 96.1%, 合并仍是 96.1% —— NCBI 的价值不在
+多覆盖, 而在**它给的那 20% 保留了大小写**。
 
-⚠️ 全量清单有 73 万条, 所以主流程走 :func:`iter_dois` / :func:`iter_backfill`
-的**流式**产出; ``fetch_dois`` / ``backfill`` 是给测试与小批量用的元组版。
+⚠️ 缺的 28742 条**不在任何一份文件里**; 其中 6088 条落在 ``<5M`` 那一档 (该档
+30496 条缺 20.0%), 而这一档本来在 PubMed 里就有一批拿不到 DOI。
+
+⚠️ **不做大小写归一**: 走 :mod:`pmhub.services.ids` 会小写化 DOI, 而存储主机的 URL
+大小写敏感 —— 那等于白丢命中。两份文件的 DOI 都按**原始大小写**存下来, 下游按
+``doi_source`` 决定用哪一级探测 (见 :func:`pmhub.services.scihub_pdf.probe_doi`)。
+
+⚠️ 只在 ``--online`` 时碰网络, 且只补缺的那份; 文件不在时**报错而不是静默降级**
+到空结果 —— 否则「文件忘了下」会伪装成「这批 PMID 都没有 DOI」。
 """
 
 from __future__ import annotations
 
 import csv
+import gzip
 import logging
-import urllib.parse
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
-from pmhub.services import ncbi_api
+from pmhub.services import europepmc, ids, ncbi_ftp
 
 if TYPE_CHECKING:
-    from collections.abc import Container, Iterable, Iterator, Sequence
-    from pathlib import Path
+    from collections.abc import Callable, Container, Iterator, Sequence
+    from gzip import GzipFile
+    from typing import ClassVar
 
     from pmhub.services.net import HttpTransport
+
+    ProgressReporter = Callable[[int, int], None]
 
 logger = logging.getLogger(__name__)
 
 __all__ = [
+    "DEFAULT_CACHE_DIR",
     "DOI_COLUMN",
+    "EPMC_FILE",
+    "FILES",
+    "NCBI_FILE",
     "PDF_PATH_COLUMN",
     "PMID_COLUMN",
-    "STATUS_ERROR",
+    "SOURCE_EPMC",
+    "SOURCE_NCBI",
     "STATUS_NO_DOI",
     "STATUS_OK",
     "DoiLookup",
     "IdsReport",
-    "backfill",
     "build_report",
-    "clean_ids",
-    "epmc_chunk",
-    "fetch_dois",
-    "iter_backfill",
-    "iter_dois",
+    "cache_file",
+    "fetch_missing",
+    "iter_lookups",
+    "load_index",
     "read_pmids",
     "read_rows",
     "resolve",
     "write_rows",
 ]
 
-IDCONV_BATCH = ncbi_api.MAX_IDS
-EPMC_BATCH = 100
-EPMC_MAX_URL = 7000
+DEFAULT_CACHE_DIR = Path("data")
+
+NCBI_FILE = "pmc_ids.csv.gz"
+EPMC_FILE = "epmc_id_mapping.csv.gz"
+
+# 两份全量文件, 按优先级排序 (NCBI 在前)
+FILES = (NCBI_FILE, EPMC_FILE)
 
 PMID_COLUMN = "pmid"
 DOI_COLUMN = "doi"
@@ -72,7 +92,24 @@ PDF_PATH_COLUMN = "pdf_path"
 
 STATUS_OK = "ok"
 STATUS_NO_DOI = "no_doi"
-STATUS_ERROR = "error"
+
+SOURCE_NCBI = "ncbi-pmc-ids"
+SOURCE_EPMC = "europepmc"
+
+# 每扫多少行报一次进度 —— 两份文件合计 5480 万行, 每行都报会把 tqdm 淹掉
+_PROGRESS_EVERY = 200_000
+
+# DOI 解析器前缀, 按长度倒序剥 (实测 EPMC 那份 4235 万行里 3360 万行带它)。
+# ⚠️ 不用 ids.normalize —— 它会连大小写一起归一。
+_RESOLVER_PREFIXES = ("https://dx.doi.org/", "http://dx.doi.org/", "https://doi.org/", "doi:")
+
+# NCBI 是 12 列, PMID 在第 10 列、DOI 在第 8 列; EPMC 是 3 列 PMID/PMCID/DOI
+_SOURCES: dict[str, tuple[str, tuple[str, ...], int, int]] = {
+    SOURCE_NCBI: (NCBI_FILE, ncbi_ftp.PMC_IDS_HEADER, 9, 7),
+    SOURCE_EPMC: (EPMC_FILE, ("PMID", "PMCID", "DOI"), 0, 2),
+}
+# 先问的在前 —— dict 的插入序就是优先级, load_index 靠 setdefault 实现「先到先得」
+_PRIORITY = (SOURCE_NCBI, SOURCE_EPMC)
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,7 +134,6 @@ class IdsReport:
     total: int
     ok: int
     no_doi: int
-    errors: int
     by_source: dict[str, int]
 
     @property
@@ -124,87 +160,163 @@ def read_pmids(path: Path, *, column: str = PMID_COLUMN) -> tuple[str, ...]:
         return _dedupe(row.get(column) for row in reader)
 
 
-def fetch_dois(
-    http: HttpTransport,
-    pmids: Sequence[str],
+def cache_file(cache_dir: Path, name: str) -> Path:
+    """缓存文件的落点."""
+    return cache_dir / name
+
+
+def load_index(
+    cache_dir: Path,
+    wanted: Container[str],
     *,
-    caller: ncbi_api.Caller | None = None,
-    batch: int = IDCONV_BATCH,
-) -> tuple[DoiLookup, ...]:
-    """用 ID Converter 批量取 DOI. 结果与入参等长且同序.
+    progress: Callable[[str, int, int], None] | None = None,
+) -> dict[str, DoiLookup]:
+    """从两份全量文件建 PMID -> DOI 索引.
 
-    源侧对不存在的 PMID 会回一条 ``error`` 记录, 这里转成 ``no_doi`` ——
-    「查不到」是正常结果, 不该让整批失败。
+    只保留 ``wanted`` 里的 PMID —— 两份文件合计 5480 万行, 全量建成 dict 要十几 GB
+    内存, 而清单只有 73 万条。过滤在扫描时做, 不先建大表再筛。
 
-    ⚠️ 全量清单 (73 万条) **用 :func:`iter_dois` 而不是这个** —— 它要把整批
-    结果装在内存里。
+    先扫 NCBI 再扫 EPMC, 用 ``setdefault`` 让先到的那条胜出 —— 于是「NCBI 优先」
+    落在插入序上, 不需要额外的优先级比较。
+
+    Raises:
+        FileNotFoundError: 两份文件都不在 ``cache_dir`` 下。
     """
-    return tuple(iter_dois(http, pmids, caller=caller, batch=batch))
-
-
-def iter_dois(
-    http: HttpTransport,
-    pmids: Sequence[str],
-    *,
-    caller: ncbi_api.Caller | None = None,
-    batch: int = IDCONV_BATCH,
-    skip: Container[str] = frozenset(),
-) -> Iterator[DoiLookup]:
-    """流式取 DOI, 按 ``batch`` 分批产出.
-
-    ``skip`` 里的 PMID 直接不发请求 —— 断点续跑靠它: 调用方把已经拿到结果的
-    PMID 传进来, 就不必重跑一遍 ID Converter (每 1000 条约一分钟)。
-    """
-    for start in range(0, len(pmids), batch):
-        chunk = clean_ids(pmids[start : start + batch])
-        todo = [pmid for pmid in chunk if pmid not in skip]
-        if not todo:
+    index: dict[str, DoiLookup] = {}
+    found: list[str] = []
+    for source in _PRIORITY:
+        path = cache_file(cache_dir, _SOURCES[source][0])
+        if not path.exists():
+            logger.warning("%s is missing, skipping", path)
             continue
-        yield from _idconv_chunk(http, todo, caller=caller)
+        found.append(source)
+        report = _source_reporter(progress, _SOURCES[source][0])
+        for lookup in iter_lookups(path, source, wanted, progress=report):
+            index.setdefault(lookup.pmid, lookup)
+    if not found:
+        expected = " or ".join(_SOURCES[source][0] for source in _PRIORITY)
+        msg = f"no cached ID files under {cache_dir} (expected {expected}); re-run with --online"
+        raise FileNotFoundError(msg)
+    return index
 
 
-def iter_backfill(
+def _source_reporter(
+    progress: Callable[[str, int, int], None] | None, name: str
+) -> Callable[[int, int], None] | None:
+    """把一个 (name, done, total) 报告器收窄成单文件的 (done, total)."""
+    if progress is None:
+        return None
+    return lambda done, total: progress(name, done, total)
+
+
+def fetch_missing(
     http: HttpTransport,
-    pmids: Sequence[str],
+    cache_dir: Path,
     *,
-    batch: int = EPMC_BATCH,
-) -> Iterator[DoiLookup]:
-    """流式兜底: 逐个批次产出结果 (把入参按 :data:`EPMC_BATCH` 切).
+    progress: Callable[[str, Path], None] | None = None,
+) -> tuple[Path, ...]:
+    """下载缺失的全量文件 (都在时直接返回, 不发请求).
 
-    ⚠️ 与 :func:`backfill` 的区别是**逐批产出**, 全量清单下不必把几十万条结果
-    全留在内存里。
+    ⚠️ 两份合计约 586 MiB。只补缺的那份 —— 已经下过的不重下 (``stream_to`` 走
+    断点续传, 下到一半的 ``.part`` 会接着下)。
+
+    ``progress`` 在每份文件**开始下载前**收到 (name, dest) —— 总量要等服务端给
+    ``Content-Length`` 才知道, 由调用方自己开 bar。
     """
-    for start in range(0, len(pmids), batch):
-        chunk = clean_ids(pmids[start : start + batch])
-        if not chunk:
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    dests: list[Path] = []
+    for source in _PRIORITY:
+        dest = cache_file(cache_dir, _SOURCES[source][0])
+        if dest.exists():
             continue
-        found = epmc_chunk(http, chunk)
-        for pmid in chunk:
-            doi = found.get(pmid)
-            status = STATUS_OK if doi else STATUS_NO_DOI
-            yield DoiLookup(pmid=pmid, status=status, doi=doi, source="europepmc")
+        logger.info("downloading %s", dest)
+        if progress is not None:
+            progress(source, dest)
+        if source == SOURCE_NCBI:
+            ncbi_ftp.download_pmc_ids(http, dest)
+        else:
+            europepmc.download_id_mappings(http, dest)
+        dests.append(dest)
+    return tuple(dests)
 
 
-def backfill(http: HttpTransport, missing: Sequence[DoiLookup]) -> tuple[DoiLookup, ...]:
-    """对没有 DOI 的那些走 Europe PMC 兜底.
+def iter_lookups(
+    path: Path, source: str, wanted: Container[str], *, progress: ProgressReporter | None = None
+) -> Iterator[DoiLookup]:
+    """扫一份全量文件, 产出 ``wanted`` 里那些 PMID 的结果.
 
-    ⚠️ Europe PMC 的 DOI 是小写的, 与存储主机的大小写敏感规则天生不合; 它救回的
-    那批要走 :func:`pmhub.services.scihub_pdf.probe_doi` 的梯子。这是兜底的代价,
-    不是可以省掉的一步。
+    ``progress`` 收到的是**已解压字节数** —— 边读边报, 扫描本身就是进度。用
+    ``GzipFile.tell()`` 作来源 (实测它给的是解压后的偏移), 总量取 gzip 尾部
+    ``ISIZE`` 字段 (两份文件都 <4 GiB, 不会溢出)。
+
+    ⚠️ 同一份文件里一个 PMID 可以对应多个 DOI (实测 EPMC 那份有 283,553 行 PMID
+    重复, 极端例子 1 个 PMID 对 1331 个 DOI 变体), 这里**取第一个** —— 重复行之间
+    没有先后信息, 而下游只需要一个可用的 DOI。
+
+    Raises:
+        ValueError: 表头不对 —— 换了一份文件却接着跑, 会静默产出满盘错误的结果。
     """
-    wanted = [item.pmid for item in missing if item.status != STATUS_OK]
-    if not wanted:
-        return ()
-    by_pmid = {item.pmid: item for item in iter_backfill(http, wanted)}
-    return tuple(by_pmid.get(pmid) or DoiLookup(pmid=pmid, status=STATUS_NO_DOI) for pmid in wanted)
+    _, header, pmid_index, doi_index = _SOURCES[source]
+    total = _ByteTotal.of(path) if progress is not None else 0
+    with gzip.open(path, "rt", encoding="utf-8", errors="replace", newline="") as fh:
+        reader = csv.reader(fh)
+        _check_header(next(reader, None), header, path)
+        zipped = cast("GzipFile", fh.buffer)
+        seen: set[str] = set()
+        for count, row in enumerate(reader, start=1):
+            parsed = _raw(row, source, pmid_index, doi_index)
+            if parsed is not None and parsed[0] not in seen and parsed[0] in wanted:
+                seen.add(parsed[0])
+                yield DoiLookup(pmid=parsed[0], status=STATUS_OK, doi=parsed[1], source=source)
+            if progress is not None and count % _PROGRESS_EVERY == 0:
+                progress(zipped.tell(), total)
 
 
-def resolve(
-    http: HttpTransport, pmids: Sequence[str], *, caller: ncbi_api.Caller | None = None
-) -> IdsReport:
-    """只解析不落盘 (给单测与预检用)."""
-    lookups = fetch_dois(http, pmids, caller=caller)
+def _uncompressed_size(path: Path) -> int:
+    """Gzip 尾部 4 字节的小端 ``ISIZE`` —— 即解压后的总字节数.
+
+    ⚠️ 它是 **mod 2^32** 的; 这两份文件都在 2 GB 上下, 不会溢出。要用于更大的文件
+    得先确认 (gzip 规范里没有别的地方能拿到准确总量)。
+    """
+    with path.open("rb") as raw:
+        raw.seek(-4, 2)
+        return int.from_bytes(raw.read(4), "little")
+
+
+class _ByteTotal:
+    """按路径缓存 ISIZE, **每份文件只读一次盘**."""
+
+    _cache: ClassVar[dict[Path, int]] = {}
+
+    @classmethod
+    def of(cls, path: Path) -> int:
+        """取该文件的解压总字节数 (缓存命中就不读盘)."""
+        if path not in cls._cache:
+            cls._cache[path] = _uncompressed_size(path)
+        return cls._cache[path]
+
+
+def resolve(pmids: Sequence[str], index: dict[str, DoiLookup]) -> IdsReport:
+    """按索引解析一批 PMID (纯计算, 无 IO)."""
+    lookups = [index[pmid] for pmid in pmids if pmid in index]
     return build_report(pmids, lookups)
+
+
+def build_report(pmids: Sequence[str], lookups: Sequence[DoiLookup]) -> IdsReport:
+    """按来源统计一轮解析结果 (没拿到 DOI 的条目不算命中)."""
+    by_source: dict[str, int] = {}
+    ok = 0
+    for item in lookups:
+        if not item.resolved:
+            continue
+        ok += 1
+        by_source[item.source] = by_source.get(item.source, 0) + 1
+    return IdsReport(
+        total=len(pmids),
+        ok=ok,
+        no_doi=len(pmids) - ok,
+        by_source=by_source,
+    )
 
 
 def write_rows(path: Path, rows: Sequence[dict[str, str]], *, columns: Sequence[str]) -> Path:
@@ -223,71 +335,47 @@ def read_rows(path: Path) -> list[dict[str, str]]:
         return [dict(row) for row in csv.DictReader(fh)]
 
 
-def _idconv_chunk(
-    http: HttpTransport, chunk: Sequence[str], *, caller: ncbi_api.Caller | None
-) -> list[DoiLookup]:
-    records = ncbi_api.convert_ids(http, chunk, caller=caller)
-    by_request: dict[str, ncbi_api.IdConvRecord] = {r.requested_id: r for r in records}
-    out: list[DoiLookup] = []
-    for pmid in chunk:
-        record = by_request.get(pmid)
-        if record is None:
-            out.append(DoiLookup(pmid=pmid, status=STATUS_ERROR, source="idconv"))
-            continue
-        out.append(_from_idconv(pmid, record))
-    return out
+def _check_header(header: list[str] | None, expected: tuple[str, ...], path: Path) -> None:
+    if header is None:
+        msg = f"{path}: empty response, no CSV header"
+        raise ValueError(msg)
+    found = tuple(cell.strip() for cell in header)
+    if found[: len(expected)] != expected:
+        msg = f"{path} has unexpected header {found[: len(expected)]!r}, expected {expected!r}"
+        raise ValueError(msg)
 
 
-def _from_idconv(pmid: str, record: ncbi_api.IdConvRecord) -> DoiLookup:
-    """把一条 ID Converter 记录转成查找结果.
+def _raw(row: list[str], source: str, pmid_index: int, doi_index: int) -> tuple[str, str] | None:
+    """取一条记录的 (pmid, doi).
 
-    ``record.doi`` 直接取用 —— **不做任何大小写归一**, 存储主机的大小写敏感规则
-    (见 :mod:`pmhub.services.scihub_pdf`) 依赖它原样带过来。
+    ⚠️ 这里 **DOI 不过** :func:`pmhub.services.ids.normalize` —— 那个函数会小写化,
+    而存储主机的 URL 大小写敏感。NCBI 那份保留大小写 (实测 11.5% 的行带大写),
+    归一掉就是白丢命中; EPMC 那份本来全小写, 不归一也不会有损失。
+
+    ⚠️ 缺列的行**整行丢弃**: 实测 NCBI 那份 1246 万行全是 12 列、EPMC 那份 4235 万行
+    全是 3 列, 字段数不对说明文件换了形态 —— 与其猜列号, 不如让这一行落空。
     """
-    status = STATUS_OK if record.doi else STATUS_NO_DOI
-    return DoiLookup(pmid=pmid, status=status, doi=record.doi, source="idconv")
+    if len(row) <= max(pmid_index, doi_index):
+        logger.debug("skipping malformed %s row with %d fields", source, len(row))
+        return None
+    pmid = ids.normalize(ids.Scheme.PMID, row[pmid_index])
+    doi = _strip_resolver(row[doi_index])
+    if pmid is None or not doi:
+        return None
+    return pmid.value, doi
 
 
-def epmc_chunk(http: HttpTransport, chunk: Sequence[str]) -> dict[str, str]:
-    """查一批 PMID 的 DOI (Europe PMC 兜底).
-
-    ⚠️ 源侧的 DOI **是小写的**, 与存储主机的大小写敏感规则天生不合; 它救回的
-    那批要走 :func:`pmhub.services.scihub_pdf.probe_doi` 的梯子。
-
-    URL 过长时对半切 —— 实测 400 个 ID 会 414 (``Request-URI Too Large``)。
-    """
-    query = " OR ".join(f"EXT_ID:{pmid}" for pmid in chunk)
-    url = "/search?" + urllib.parse.urlencode(
-        {"query": query, "format": "json", "resultType": "lite", "pageSize": str(len(chunk) * 2)}
-    )
-    # 只剩 1 个 ID 时不能再切了 —— ``half`` 会是 1, 右半边是空列表, 递归下去没完。
-    # 所以这一条无论如何都直接发出去 (超长就超长, 源侧会以 414 拒绝)。
-    if len(chunk) > 1 and len(url) > EPMC_MAX_URL:
-        logger.warning("EPMC query URL is %d chars, splitting", len(url))
-        half = max(1, len(chunk) // 2)
-        merged = epmc_chunk(http, chunk[:half])
-        merged.update(epmc_chunk(http, chunk[half:]))
-        return merged
-    payload = http.get_json(url, endpoint="epmc-api")
-    results = payload.get("resultList", {}).get("result", []) if isinstance(payload, dict) else []
-    wanted = set(chunk)
-    out: dict[str, str] = {}
-    for item in results:
-        if not isinstance(item, dict) or item.get("source") != "MED":
-            continue
-        pmid = item.get("pmid")
-        doi = item.get("doi")
-        if isinstance(pmid, str) and pmid in wanted and isinstance(doi, str) and doi:
-            out[pmid] = doi
-    return out
+def _strip_resolver(raw: str) -> str:
+    """剥掉 DOI 解析器前缀, **保留大小写** (实测 EPMC 那份全 URL 形式占 79%)."""
+    text = raw.strip()
+    folded = text.casefold()
+    for prefix in _RESOLVER_PREFIXES:
+        if folded.startswith(prefix):
+            return text[len(prefix) :]
+    return text
 
 
-def clean_ids(pmids: Iterable[str]) -> list[str]:
-    """去掉空白项并 strip."""
-    return [pmid.strip() for pmid in pmids if pmid and pmid.strip()]
-
-
-def _dedupe(values: Iterable[object]) -> tuple[str, ...]:
+def _dedupe(values: Iterator[object]) -> tuple[str, ...]:
     out: dict[str, None] = {}
     for raw in values:
         if raw is None:
@@ -296,18 +384,3 @@ def _dedupe(values: Iterable[object]) -> tuple[str, ...]:
         if text:
             out.setdefault(text, None)
     return tuple(out)
-
-
-def build_report(pmids: Sequence[str], lookups: Sequence[DoiLookup]) -> IdsReport:
-    """按来源与状态统计一轮解析结果."""
-    by_source: dict[str, int] = {}
-    for item in lookups:
-        if item.status == STATUS_OK:
-            by_source[item.source] = by_source.get(item.source, 0) + 1
-    return IdsReport(
-        total=len(pmids),
-        ok=sum(1 for item in lookups if item.status == STATUS_OK),
-        no_doi=sum(1 for item in lookups if item.status == STATUS_NO_DOI),
-        errors=sum(1 for item in lookups if item.status == STATUS_ERROR),
-        by_source=by_source,
-    )

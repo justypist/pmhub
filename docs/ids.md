@@ -20,11 +20,18 @@ S2 corpusId 只有 Semantic Scholar 提供, 是唯一来源。
 
 | scheme | 规则 |
 | --- | --- |
-| `doi` | 小写; **剥掉 `https://doi.org/` 与 `doi:` 前缀** |
+| `doi` | 剥掉 `https://doi.org/` 与 `doi:` 前缀; **归一化时小写** |
 | `pmcid` | 大写; 剥掉版本后缀 `.N` (版本号另存, 见 `holding`) |
 | `pmid` | 纯数字, 去掉前导零 |
 | `mid` | 大写 |
 | `arxiv` | 小写; 剥掉 `arXiv:` 前缀 |
+
+⚠️ **「DOI 大小写不敏感」只在 ID 图谱的等价判断里成立。** 存储主机
+`sci.bban.top` 的 URL **大小写敏感**, 构造路径必须用原始大小写 —— 实测在 747 个
+DOI 上, 梯子第 1 级 (全小写) 净赚 51 个、第 2 级再赚 5 个。落到代码里就是:
+`ids.normalize(Scheme.DOI, ...)` **不能**用来拼那条 URL (见
+`tasks/phase-4/01-scihub-pdf.md`)。同理, `ingest/dois.py` 取 DOI 时也只剥前缀、
+**不做大小写归一**。
 
 ### DOI 前缀剥离是必须的
 
@@ -87,20 +94,24 @@ EPMC 那份还有 **143 行**字段内嵌换行 (引号未闭合导致的粘连�
 PubMed XML 的 `<ArticleIdList>` 里还实测到 `pii` (959/2万)。`pii` 是出版商内部
 ID, 无跨库作用, **不纳入 scheme**。
 
-## 5. 交叉映射来源对照 (实测覆盖数, 2026-09-26)
+## 5. 交叉映射来源对照 (实测覆盖数, 2026-09-26; DOI 大小写一列 2026-09-27 补测)
 
-| 来源 | 下载量 | PMID | PMCID | DOI | MID | arXiv | S2 | OpenAlex | 频率 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Europe PMC `PMID_PMCID_DOI.csv.gz` | 342 MiB | ✅ 4137万 | ✅ 1208万 | ✅ 3361万 | ✗ | ✗ | ✗ | ✗ | 每月 |
-| NCBI `PMC-ids.csv.gz` | 243 MiB | ✅ | ✅ | ✅ | ✅ | ✗ | ✗ | ✗ | **每日** |
-| S2AG `papers` | ~45 GB | ✅ | ✅ | ✅ | ✗ | ✅ | ✅ | ✗ | 每周 |
-| OpenAlex works | 659 GB | ✅ 4089万 | ⚠️ 仅 location | ✅ 2.2亿 | ✗ | ⚠️ 仅 location | ✗ | ✅ | 月/季 |
-| PubMed baseline | 72 GB | ✅ | ⚠️ 部分 | ⚠️ 部分 | ✗ | ✗ | ✗ | ✗ | 年度+每日 |
-| Crossref dump | 223 GB | ✗ | ✗ | ✅ | ✗ | ✗ | ✗ | ✗ | 年度 |
-| arXiv OAI-PMH | ~3 GB | ✗ | ✗ | ⚠️ 部分 | ✗ | ✅ | ✗ | ✗ | 每日 |
-| bioRxiv/medRxiv API | 小 | ✗ | ✗ | ✅ | ✗ | ✗ | ✗ | ✗ | 实时 |
+| 来源 | 下载量 | PMID | PMCID | DOI | MID | arXiv | S2 | OpenAlex | DOI 保留大小写 | 频率 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Europe PMC `PMID_PMCID_DOI.csv.gz` | 342 MiB | ✅ 4137万 | ✅ 1208万 | ✅ 3361万 | ✗ | ✗ | ✗ | ✗ | ❌ 4235 万行里仅 **4 行** | 每月 |
+| NCBI `PMC-ids.csv.gz` | 243 MiB | ✅ | ✅ | ✅ | ✅ | ✗ | ✗ | ✗ | ✅ 1136 万条里 **131 万条 (11.5%)** | **每日** |
+| S2AG `papers` | ~45 GB | ✅ | ✅ | ✅ | ✗ | ✅ | ✅ | ✗ | 未实测 | 每周 |
+| OpenAlex works | 659 GB | ✅ 4089万 | ⚠️ 仅 location | ✅ 2.2亿 | ✗ | ⚠️ 仅 location | ✗ | ✅ | ❌ 全小写 | 月/季 |
+| PubMed baseline | 72 GB | ✅ | ⚠️ 部分 | ⚠️ 部分 | ✗ | ✗ | ✗ | ✗ | 未实测 | 年度+每日 |
+| Crossref dump | 223 GB | ✗ | ✗ | ✅ | ✗ | ✗ | ✗ | ✗ | 未实测 | 年度 |
+| arXiv OAI-PMH | ~3 GB | ✗ | ✗ | ⚠️ 部分 | ✗ | ✅ | ✗ | ✗ | 未实测 | 每日 |
+| bioRxiv/medRxiv API | 小 | ✗ | ✗ | ✅ | ✗ | ✗ | ✗ | ✗ | 未实测 | 实时 |
 
 `⚠️` = 字段存在但覆盖率不保证。详见各源文档。
+
+⚠️ **DOI 大小写这一列是选来源的硬指标**: 存储主机大小写敏感 (§2), 只有小写形式的
+来源会让命中率静默掉几个 pp。所以 `pmh dois` 采用 **NCBI 优先 + EPMC 补洞**:
+前者保留大小写但只覆盖 PMC 收录的文章 (清单的 20.0%), 后者覆盖 96.1% 但几乎全小写。
 
 ## 6. 标识符总量对照 (实测)
 

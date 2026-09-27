@@ -192,6 +192,16 @@ def fetch_lite_metadata_archive(http: HttpTransport, dest: Path) -> Path:
     return http.stream_to(LITE_METADATA_ARCHIVE_PATH, dest, endpoint=ID_MAPPING_ENDPOINT)
 
 
+def download_id_mappings(http: HttpTransport, dest: Path) -> Path:
+    """把 ``PMID_PMCID_DOI.csv.gz`` (342 MiB) 下到 ``dest``.
+
+    支持断点续传; 解析不在本模块职责内。⚠️ 它的 DOI 是**全小写**的 (实测 4235 万行
+    里只有 4 行带大写), 所以它只能**补** NCBI 那份没有的 PMID, 不能当主来源 ——
+    存储主机大小写敏感, 见 :mod:`pmhub.ingest.dois`。
+    """
+    return http.stream_to(ID_MAPPING_PATH, dest, endpoint=ID_MAPPING_ENDPOINT)
+
+
 def _search_url(query: str, cursor: str, page_size: int) -> str:
     params = urllib.parse.urlencode(
         {

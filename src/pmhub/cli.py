@@ -2,11 +2,14 @@
 
 三条子命令:
 
-``pmh dois``   读 PMID 清单, 补 ``doi`` 列后写出
+``pmh dois``   读 PMID 清单, 补 ``doi`` 列后写出 —— **只读本地全量文件, 不查 API**
 ``pmh pdfs``   读带 ``doi`` 的清单, 下载 Sci-Hub 上的 PDF, 回写 ``pdf_path``
 ``pmh stats``  看一眼两阶段的产出
 
 ``-i`` 输入 / ``-o`` 输出 / ``-d`` PDF 目录 是两条主命令共用的三个旋钮。
+
+⚠️ 进度条 (tqdm) 全在这里, **不进 ``ingest/``** —— 库代码不该往 stdout 画东西。
+`ingest` 只暴露 ``progress`` 回调, 画成什么样是 CLI 的事。
 """
 
 from __future__ import annotations
@@ -14,11 +17,18 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+from contextlib import contextmanager
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+from tqdm import tqdm
 
 from pmhub.ingest import dois, pdfs
-from pmhub.services import ncbi_api
 from pmhub.services.net import ENDPOINTS, HttpClient
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator, Sequence
+    from contextlib import AbstractContextManager
 
 logger = logging.getLogger(__name__)
 
@@ -35,10 +45,12 @@ def build_parser() -> argparse.ArgumentParser:
     dois_cmd = sub.add_parser("dois", help="resolve PMIDs to DOIs and write them back")
     _add_io(dois_cmd, out_required=True)
     dois_cmd.add_argument("--column", default=dois.PMID_COLUMN, help="input column name")
-    dois_cmd.add_argument("--batch", type=int, default=dois.IDCONV_BATCH, help="IDs per request")
     dois_cmd.add_argument("--limit", type=int, default=None, help="process at most N PMIDs")
-    dois_cmd.add_argument("--no-backfill", action="store_true", help="skip the Europe PMC fallback")
-    dois_cmd.add_argument("--email", default="", help="contact email for the NCBI API")
+    dois_cmd.add_argument(
+        "--online",
+        action="store_true",
+        help="download the missing ID files instead of failing",
+    )
 
     pdfs_cmd = sub.add_parser("pdfs", help="probe Sci-Hub and download the PDFs")
     _add_io(pdfs_cmd, out_required=False)
@@ -81,43 +93,130 @@ def resolve_dois(args: argparse.Namespace) -> tuple[int, str]:
     分出来是为了让 CLI 测试能直接驱动解析逻辑 —— 它只需要一个假 transport,
     不必真的起进程。
 
-    ⚠️ 实测的命中分工与直觉相反: ID Converter 只在 PMC 有收录时才回 DOI
-    (全量清单上只覆盖 16.8%), **Europe PMC 兜底才是主力** (补到 96%)。
-    所以 ``--no-backfill`` 只在排查问题时用。
+    ⚠️ **不查实时 API**: DOI 从两份提前下好的全量文件里查 (见
+    :mod:`pmhub.ingest.dois`)。被取代的路线 (ID Converter + Europe PMC REST)
+    实测要 4.3 小时、9789 次请求, 而读本地文件 58 秒、零请求, 覆盖率同为 96.1%。
 
-    内存: 主来源的结果留在内存里 (73 万条量级, 几百 MB), 兜底按批流式产出 ——
-    兜底要等第一轮跑完才知道该问哪些, 两轮请求换掉一次全量驻留。
+    内存: 索引只装清单里出现过的 PMID (73 万条量级, 几十 MB), 不是两份文件的
+    5480 万行 —— 过滤在扫描时做, 见 :func:`pmhub.ingest.dois.load_index`。
     """
-    http = HttpClient(ENDPOINTS, state_dir=DEFAULT_STATE_DIR)
+    cache_dir = DEFAULT_STATE_DIR
+    if args.online:
+        http = HttpClient(ENDPOINTS, state_dir=DEFAULT_STATE_DIR)
+        with _download_file_bars() as start:
+            dois.fetch_missing(http, cache_dir, progress=start)
     pmids = dois.read_pmids(args.input, column=args.column)
     if args.limit is not None:
         pmids = pmids[: args.limit]
     logger.info("read %d PMIDs from %s", len(pmids), args.input)
-    caller = ncbi_api.Caller(tool="pmhub", email=args.email) if args.email else None
-    primary = list(dois.iter_dois(http, pmids, caller=caller, batch=args.batch))
-    hits = sum(1 for item in primary if item.resolved)
-    logger.info("ID Converter resolved %d/%d", hits, len(pmids))
-    missing = [item.pmid for item in primary if not item.resolved]
-    recovered: dict[str, dois.DoiLookup] = {}
-    if missing and not args.no_backfill:
-        recovered = {item.pmid: item for item in dois.iter_backfill(http, missing)}
-        logger.info(
-            "Europe PMC backfilled %d more", sum(1 for i in recovered.values() if i.resolved)
-        )
-    rows = [_row(item if item.resolved else recovered.get(item.pmid, item)) for item in primary]
+    with _scan_bars(dois.FILES) as update:
+        index = dois.load_index(cache_dir, set(pmids), progress=update)
+    logger.info("indexed %d DOI mappings from %s", len(index), cache_dir)
+    report = dois.resolve(pmids, index)
+    logger.info(
+        "resolved %d/%d (%s)",
+        report.ok,
+        report.total,
+        ", ".join(f"{source}={count}" for source, count in sorted(report.by_source.items())),
+    )
+    rows = [_row(pmid, index.get(pmid)) for pmid in pmids]
     dois.write_rows(args.output, rows, columns=[dois.PMID_COLUMN, dois.DOI_COLUMN, "doi_source"])
     resolved = sum(1 for row in rows if row[dois.DOI_COLUMN])
     share = resolved / len(rows) if rows else 0.0
     return len(rows), f"{resolved}/{len(rows)} rows have a DOI ({share:.1%})"
 
 
-def _row(item: dois.DoiLookup) -> dict[str, str]:
-    """一条查找结果 -> CSV 的一行."""
+def _row(pmid: str, lookup: dois.DoiLookup | None) -> dict[str, str]:
+    """一条查找结果 -> CSV 的一行 (没查到就是空 DOI)."""
+    if lookup is None:
+        return {dois.PMID_COLUMN: pmid, dois.DOI_COLUMN: "", "doi_source": ""}
     return {
-        dois.PMID_COLUMN: item.pmid,
-        dois.DOI_COLUMN: item.doi or "",
-        "doi_source": item.source if item.doi else "",
+        dois.PMID_COLUMN: pmid,
+        dois.DOI_COLUMN: lookup.doi or "",
+        "doi_source": lookup.source if lookup.doi else "",
     }
+
+
+@contextmanager
+def _scan_bars(names: Sequence[str]) -> Iterator[Callable[[str, int, int], None]]:
+    """两根 bar: 总进度条 (扫完几份) + 当前文件的字节进度条.
+
+    ⚠️ 库代码不许往 stdout 画东西 (ruff `T201` 只在这里放行), 所以画 bar 全在
+    CLI —— ``ingest`` 只回吐 ``(name, done, total)``。
+
+    ⚠️ 必须包在 ``with`` 里调用: tqdm 默认输出到 stderr, 但不 close 会把末行留在
+    终端上。
+    """
+    overall = tqdm(total=len(names), desc="scan files", leave=True)
+    current = tqdm(total=1, unit="B", unit_scale=True, desc=names[0], leave=True)
+    seen = ""
+
+    def update(name: str, done: int, total: int) -> None:
+        nonlocal seen
+        if name != seen:
+            seen = name
+            current.reset(total=total)
+            current.desc = name
+            overall.update(1)
+        current.n = min(done, total)
+        current.refresh()
+
+    try:
+        yield update
+    finally:
+        current.close()
+        overall.close()
+
+
+@contextmanager
+def _download_file_bars() -> Iterator[Callable[[str, Path], None]]:
+    """补下全量文件时的进度条: 总量要等服务端给 ``Content-Length``, 换文件时重置."""
+
+    def start(name: str, dest: Path) -> None:  # noqa: ARG001
+        bar.reset(total=1)
+        bar.desc = f"download {name}"
+
+    bar = tqdm(unit="B", unit_scale=True, desc="download", leave=True)
+    try:
+        yield start
+    finally:
+        bar.close()
+
+
+def _probe_bars(total: int) -> AbstractContextManager[pdfs.Progress]:
+    """探测阶段的 bar: 命中 / 未命中各一根."""
+    hit = tqdm(total=total, unit=" item", desc="probe hit", leave=True)
+    miss = tqdm(total=total, unit=" item", desc="probe miss", leave=True)
+
+    def on_hit(_row: pdfs.PdfRow) -> None:
+        hit.update(1)
+
+    def on_miss(_row: pdfs.PdfRow) -> None:
+        miss.update(1)
+
+    return _closing(pdfs.Progress(hit=on_hit, miss=on_miss), hit, miss)
+
+
+@contextmanager
+def _closing(progress: pdfs.Progress, *bars: tqdm) -> Iterator[pdfs.Progress]:
+    """交出 ``progress``, 退出时关掉它用到的所有 bar."""
+    try:
+        yield progress
+    finally:
+        for bar in bars:
+            bar.close()
+
+
+def _download_bars(total: int) -> AbstractContextManager[pdfs.Progress]:
+    """下载阶段的 bar: 条数 + 累计字节 (存储主机不给总量, 只能看增量)."""
+    count = tqdm(total=total, unit=" item", desc="download", leave=True)
+    size = tqdm(unit="B", unit_scale=True, desc="bytes", leave=True)
+
+    def on_done(_row: pdfs.PdfRow, written: int) -> None:
+        count.update(1)
+        size.update(written)
+
+    return _closing(pdfs.Progress(done=on_done), count, size)
 
 
 def run_pdfs(args: argparse.Namespace) -> None:
@@ -134,14 +233,21 @@ def fetch_pdfs(args: argparse.Namespace) -> tuple[int, str]:
     http = HttpClient(ENDPOINTS, state_dir=DEFAULT_STATE_DIR)
     rows = pdfs.read_rows(args.input)
     logger.info("read %d rows from %s", len(rows), args.input)
-    rows, hits = pdfs.probe_all(http, rows, workers=args.workers, limit=args.limit)
+    todo = sum(1 for row in rows if row.doi and row.path is None)
+    with _probe_bars(todo) as probe:
+        rows, hits = pdfs.probe_all(
+            http, rows, workers=args.workers, limit=args.limit, progress=probe
+        )
     logger.info(
         "probed %d, hit %d", len(hits) + sum(1 for r in rows if r.doi and not r.path), len(hits)
     )
     newly = 0
     total_bytes = 0
     if not args.probe_only:
-        rows, total_bytes = pdfs.download_all(http, args.pdf_dir, rows, hits, workers=args.workers)
+        with _download_bars(len(hits)) as download:
+            rows, total_bytes = pdfs.download_all(
+                http, args.pdf_dir, rows, hits, workers=args.workers, progress=download
+            )
         newly = sum(1 for row in rows if row.pmid in hits and row.path is not None)
     summary = pdfs.report(rows, downloaded=newly)
     out = args.output or args.input

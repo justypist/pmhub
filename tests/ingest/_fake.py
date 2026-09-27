@@ -3,13 +3,18 @@
 ``services/`` 有它自己的 ``tests/services/_server.py``; 那里是**真 HTTP 服务端**,
 用来测传输层行为 (并发上限 / 限速 / Range)。ingest 层不关心这些 —— 它只需要一个
 按 URL 给固定答案的假 transport, 所以这里是纯打桩, 不打网络。
+
+``pmh dois`` 现在只读本地全量文件, 所以它用的假件是 :func:`write_bulk` 造的
+**真 gz 文件** (真解析真解压), 不是打桩。
 """
 
 from __future__ import annotations
 
+import csv
+import gzip
+import io
 from typing import TYPE_CHECKING, Any, cast
 
-from pmhub.services.ncbi_api import IdConvRecord
 from pmhub.services.net import HeadInfo, NotFound
 from pmhub.services.scihub_pdf import pdf_url
 
@@ -19,6 +24,22 @@ if TYPE_CHECKING:
     from pmhub.services.net import HttpTransport
 
 PDF_PREFIX = b"%PDF-1.5\r%\xe2\xe3\xcf\xd3\r\n"
+
+NCBI_BULK_HEADER = (
+    "Journal Title",
+    "ISSN",
+    "eISSN",
+    "Year",
+    "Volume",
+    "Issue",
+    "Page",
+    "DOI",
+    "PMCID",
+    "PMID",
+    "Manuscript Id",
+    "Release Date",
+)
+EPMC_BULK_HEADER = ("PMID", "PMCID", "DOI")
 
 
 class FakeTransport:
@@ -35,6 +56,7 @@ class FakeTransport:
         self.streams: list[str] = []
         self.json: dict[str, Any] = {}
         self.json_default: Any = {}
+        self.bulk: bytes = b""
 
     def add_pdf(self, doi: str, body: bytes) -> FakeTransport:
         """注册一个命中的 PDF (键是 DOI, 内部转成 URL)."""
@@ -51,10 +73,10 @@ class FakeTransport:
         return HeadInfo(url=url, exists=True, size=len(body), content_type="application/pdf")
 
     def stream_to(self, url: str, dest: Path, *, endpoint: str, resume: bool = True) -> Path:  # noqa: ARG002
-        """把注册的字节写到 dest."""
+        """把注册的字节写到 dest (PDF 走 ``pdfs``, 全量文件走 ``bulk``)."""
         self.streams.append(url)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(self.pdfs[url])
+        dest.write_bytes(self.pdfs.get(url, self.bulk))
         return dest
 
     def get_json(self, url: str, *, endpoint: str) -> Any:  # noqa: ARG002
@@ -67,39 +89,25 @@ def as_transport(fake: FakeTransport) -> HttpTransport:
     return cast("HttpTransport", fake)
 
 
-def conv_record(pmid: str, *, doi: str | None = None) -> IdConvRecord:
-    """造一条 ``IdConvRecord``.
+def write_bulk(path: Path, rows: list[tuple[str, str]], *, ncbi: bool = True) -> Path:
+    """写一份全量文件的假件 (真 gzip, 真表头).
 
-    ``doi=None`` 就是「源侧说这条没有 DOI」—— 与「找不到这条记录」不同,
-    后者要造 ``error`` 非空的记录。
+    ``rows`` 是 ``(pmid, doi)``; ``ncbi=True`` 造 ``PMC-ids.csv.gz`` 的 12 列形态,
+    否则造 Europe PMC 那份的 3 列形态。
     """
-    return IdConvRecord(
-        requested_id=pmid,
-        pmid=pmid,
-        pmcid=None,
-        doi=doi,
-        mid=None,
-        versions=(),
-        error=None,
-    )
-
-
-def missing_record(pmid: str) -> IdConvRecord:
-    """造一条「源侧找不到这个 ID」的记录."""
-    return IdConvRecord(
-        requested_id=pmid,
-        pmid=pmid,
-        pmcid=None,
-        doi=None,
-        mid=None,
-        versions=(),
-        error="Identifier not found in PMC",
-    )
-
-
-def default_record(pmid: str) -> IdConvRecord:
-    """造一条「有 DOI」的记录 (DOI 由 PMID 推出, 便于断言)."""
-    return conv_record(pmid, doi=f"10.5555/{pmid}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    if ncbi:
+        writer.writerow(NCBI_BULK_HEADER)
+        for pmid, doi in rows:
+            writer.writerow(["", "", "", "", "", "", "", doi, "", pmid, "", ""])
+    else:
+        writer.writerow(EPMC_BULK_HEADER)
+        for pmid, doi in rows:
+            writer.writerow([pmid, "", doi])
+    path.write_bytes(gzip.compress(buffer.getvalue().encode("utf-8"), mtime=0))
+    return path
 
 
 def pdf_bytes(doi: str) -> bytes:

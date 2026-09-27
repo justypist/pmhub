@@ -19,10 +19,18 @@
 - **不申请 S2 key** —— 二期
 - **不下载影子库的内容** —— 一期只建索引形态的"有无"。下载 94 TB 种子集是另一回事, 见 §7
 - **不引入第三方 BT 客户端** —— 一期只下 `.torrent` 小文件并解析, 不做实际 P2P 传输
-- **依赖保持 `[]`** —— 全部标准库: `sqlite3` / `uuid` / `urllib` / `gzip` / `csv` /
-  `json` / `bz2` / `concurrent.futures`
+- **`services/` 保持零第三方依赖** —— 全部标准库: `sqlite3` / `uuid` / `urllib` /
+  `gzip` / `csv` / `json` / `bz2` / `concurrent.futures`
 
-这是个值得守的性质: 一个数据摄取工具只依赖标准库, 部署面最小, 也不会有依赖腐烂。
+这是个值得守的性质: 取数层只依赖标准库, 部署面最小, 也不会有依赖腐烂。
+
+⚠️ **2026-09-27 更正**: 这条约束现在**只约束 `services/`**。`cli.py` 引入了
+`tqdm` (进度条) —— 73 万条的扫描与探测不能没有反馈, 而这件事没有标准库解法
+(自己写一个 `\r` 刷新器是重复造轮子)。契约测试
+(`tests/services/test_contract.py::test_third_party_dependencies_are_empty`) 仍然
+逐个 `services/` 模块断言零第三方依赖, 所以这条性质在它管得着的范围内仍是强制
+的。`ingest/` 也不 import `tqdm` —— 它只回吐 `progress` 回调, 画成什么样是 CLI 的
+事。
 
 ## 2. 模块划分
 

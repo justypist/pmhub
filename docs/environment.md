@@ -23,10 +23,13 @@
 
 ## 3. 依赖现状
 
-`[project].dependencies` **为空**。现有全部是 dev 依赖组:
+`[project].dependencies` 只有一项: **`tqdm>=4.70.1`** (进度条, 2026-09-27 加)。
+⚠️ 它只被 `cli.py` 用; `services/` 仍然零第三方依赖, 由
+`tests/services/test_contract.py` 逐模块强制。其余是 dev 依赖组:
 
 ```
 pmhub        0.1.0   (editable)
+tqdm         4.70.1
 coverage     7.16.1
 iniconfig    2.3.0
 packaging    26.3

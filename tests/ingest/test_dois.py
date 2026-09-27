@@ -1,22 +1,23 @@
 """ingest/dois 的测试.
 
-全部离线: ID Converter 与 Europe PMC 都由假函数顶替 (那两个 service 自己的测试
-已经覆盖了 URL 拼装与响应解析), 这里只测本模块的编排逻辑。
+全部离线: 全量文件由 ``tests/ingest/_fake.py`` 的 :func:`write_bulk` 造成**真 gzip
+文件** (真解压真解析), ``--online`` 的下载则由假 transport 顶替。
+
+⚠️ 这里**不再**测 ID Converter / Europe PMC REST —— 它们不在这条路上了。那两条
+路线的编排逻辑随实现一起删掉, 不要在测试里给它们留位置。
 """
 
 from __future__ import annotations
 
 import csv
-from typing import TYPE_CHECKING
+import gzip
+from pathlib import Path
 
 import pytest
 
 from pmhub.ingest import dois
-from pmhub.services.net import FetchError
-from tests.ingest._fake import FakeTransport, as_transport, default_record, missing_record
-
-if TYPE_CHECKING:
-    from pathlib import Path
+from pmhub.services import ids
+from tests.ingest._fake import NCBI_BULK_HEADER, FakeTransport, as_transport, write_bulk
 
 
 def write_csv(path: Path, rows: list[list[str]], *, header: list[str]) -> Path:
@@ -28,14 +29,10 @@ def write_csv(path: Path, rows: list[list[str]], *, header: list[str]) -> Path:
     return path
 
 
-def patch_idconv(monkeypatch: pytest.MonkeyPatch, fn: object) -> None:
-    """把 ID Converter 换成假实现."""
-    monkeypatch.setattr("pmhub.ingest.dois.ncbi_api.convert_ids", fn)
-
-
-def patch_epmc(monkeypatch: pytest.MonkeyPatch, fn: object) -> None:
-    """把 Europe PMC 换成假实现."""
-    monkeypatch.setattr("pmhub.ingest.dois.epmc_chunk", fn)
+def read_csv(path: Path) -> list[dict[str, str]]:
+    """读 CSV (BOM 安全)."""
+    with path.open("r", encoding="utf-8-sig", newline="") as fh:
+        return [dict(row) for row in csv.DictReader(fh)]
 
 
 class TestReadPmids:
@@ -81,186 +78,203 @@ class TestReadPmids:
             dois.read_pmids(path)
 
 
-class TestFetchDois:
-    """ID Converter 批量取 DOI."""
+class TestIterLookups:
+    """扫一份全量文件."""
 
-    def test_maps_records_by_requested_id(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """按 ``requested_id`` 对回请求 —— 源侧的回显顺序不保证."""
-        patch_idconv(
-            monkeypatch,
-            lambda _http, chunk, **_: [default_record(p) for p in reversed(chunk)],
+    def test_ncbi_columns_are_read(self, tmp_path: Path) -> None:
+        """NCBI 是 12 列, PMID 在第 10 列 —— 列号错位会静默给出满盘错误的结果."""
+        path = write_bulk(tmp_path / dois.NCBI_FILE, [("42", "10.1/a")], ncbi=True)
+        got = list(dois.iter_lookups(path, dois.SOURCE_NCBI, {"42"}))
+        assert [(item.pmid, item.doi, item.source) for item in got] == [
+            ("42", "10.1/a", dois.SOURCE_NCBI)
+        ]
+
+    def test_epmc_columns_are_read(self, tmp_path: Path) -> None:
+        """EPMC 是 3 列."""
+        path = write_bulk(tmp_path / dois.EPMC_FILE, [("42", "https://doi.org/10.1/a")], ncbi=False)
+        got = list(dois.iter_lookups(path, dois.SOURCE_EPMC, {"42"}))
+        assert got[0].doi == "10.1/a"
+        assert got[0].source == dois.SOURCE_EPMC
+
+    def test_filters_to_wanted(self, tmp_path: Path) -> None:
+        """只要清单里的那些 —— 全量文件有 5480 万行, 不该全装进内存."""
+        path = write_bulk(tmp_path / dois.NCBI_FILE, [("1", "10.1/a"), ("2", "10.1/b")])
+        got = list(dois.iter_lookups(path, dois.SOURCE_NCBI, {"2"}))
+        assert [item.pmid for item in got] == ["2"]
+
+    def test_first_doi_wins_for_duplicate_pmid(self, tmp_path: Path) -> None:
+        """同一 PMID 多个 DOI 变体时取第一个 (实测极端例子 1 对 1331)."""
+        path = write_bulk(
+            tmp_path / dois.NCBI_FILE,
+            [("42", "10.1/a.1"), ("42", "10.1/a.2"), ("42", "10.1/a.3")],
         )
-        got = dois.fetch_dois(as_transport(FakeTransport()), ["1", "2", "3"])
-        assert [item.pmid for item in got] == ["1", "2", "3"]
-        assert all(item.doi == f"10.5555/{item.pmid}" for item in got)
+        got = list(dois.iter_lookups(path, dois.SOURCE_NCBI, {"42"}))
+        assert [item.doi for item in got] == ["10.1/a.1"]
 
-    def test_preserves_doi_case(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """DOI **不做大小写归一** —— 存储主机大小写敏感, 归一就白丢命中."""
-        patch_idconv(
-            monkeypatch,
-            lambda _http, chunk, **_: [
-                missing_record(chunk[0]).__class__(
-                    requested_id=chunk[0],
-                    pmid=chunk[0],
-                    pmcid=None,
-                    doi="10.1128/AAC.44.8.2143-2148.2000",
-                    mid=None,
-                    versions=(),
-                    error=None,
-                )
-            ],
+    def test_skips_rows_without_pmid_or_doi(self, tmp_path: Path) -> None:
+        """缺 PMID 或缺 DOI 的行整行丢弃, 不产出半个结果."""
+        path = write_bulk(tmp_path / dois.NCBI_FILE, [("", "10.1/a"), ("42", ""), ("43", "10.1/b")])
+        got = list(dois.iter_lookups(path, dois.SOURCE_NCBI, {"", "42", "43"}))
+        assert [item.pmid for item in got] == ["43"]
+
+    def test_skips_rows_with_too_few_fields(self, tmp_path: Path) -> None:
+        """字段数不对说明文件换了形态, 整行丢弃而不是猜列号."""
+        header = ",".join(NCBI_BULK_HEADER)
+        path = tmp_path / dois.NCBI_FILE
+        path.write_bytes(gzip.compress(f"{header}\n1,10.1/a\n".encode(), mtime=0))
+        got = list(dois.iter_lookups(path, dois.SOURCE_NCBI, {"1"}))
+        assert got == []
+
+    def test_reports_progress_while_scanning(self, tmp_path: Path) -> None:
+        """边扫边报 (已解压字节数, 总量) —— 70 秒的扫描不能没有任何反馈."""
+        path = write_bulk(
+            tmp_path / dois.NCBI_FILE, [(str(i), f"10.1/{i}") for i in range(400_000)]
         )
-        got = dois.fetch_dois(as_transport(FakeTransport()), ["22083477"])
-        assert got[0].doi == "10.1128/AAC.44.8.2143-2148.2000"
-
-    def test_missing_record_becomes_no_doi(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """源侧说找不到 → no_doi, 不抛异常 (这是正常结果)."""
-        patch_idconv(monkeypatch, lambda _http, chunk, **_: [missing_record(p) for p in chunk])
-        got = dois.fetch_dois(as_transport(FakeTransport()), ["1"])
-        assert got[0].status == dois.STATUS_NO_DOI
-        assert got[0].resolved is False
-
-    def test_record_without_doi_becomes_no_doi(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """源侧给了记录但没有 doi 字段 → no_doi."""
-        patch_idconv(
-            monkeypatch,
-            lambda _http, chunk, **_: [
-                missing_record(chunk[0]).__class__(
-                    requested_id=chunk[0],
-                    pmid=chunk[0],
-                    pmcid="PMC1",
-                    doi=None,
-                    mid=None,
-                    versions=(),
-                    error=None,
-                )
-            ],
+        seen: list[tuple[int, int]] = []
+        list(
+            dois.iter_lookups(
+                path, dois.SOURCE_NCBI, {"1"}, progress=lambda d, t: seen.append((d, t))
+            )
         )
-        got = dois.fetch_dois(as_transport(FakeTransport()), ["1"])
-        assert got[0].status == dois.STATUS_NO_DOI
+        assert seen, "no progress reported"
+        done, total = seen[-1]
+        assert total > 0, "total should come from the gzip ISIZE trailer"
+        assert 0 < done <= total, (done, total)
 
-    def test_absent_record_becomes_error(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """源侧**没回**这条 → error (与「回了但没 DOI」不同)."""
-        patch_idconv(monkeypatch, lambda _http, _chunk, **_: [])
-        got = dois.fetch_dois(as_transport(FakeTransport()), ["1", "2"])
-        assert [item.status for item in got] == [dois.STATUS_ERROR, dois.STATUS_ERROR]
+    def test_no_progress_callback_is_optional(self, tmp_path: Path) -> None:
+        """不传 progress 时照常工作."""
+        path = write_bulk(tmp_path / dois.NCBI_FILE, [("1", "10.1/a")])
+        assert len(list(dois.iter_lookups(path, dois.SOURCE_NCBI, {"1"}))) == 1
 
-    def test_batches_by_size(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """按 ``batch`` 切分, 每批一次请求."""
-        calls: list[list[str]] = []
+    def test_load_index_passes_the_file_name(self, tmp_path: Path) -> None:
+        """报告器要知道是哪一份文件 —— 两份的量级不同."""
+        write_bulk(tmp_path / dois.NCBI_FILE, [(str(i), f"10.1/{i}") for i in range(400_000)])
+        seen: list[str] = []
+        dois.load_index(tmp_path, {"1"}, progress=lambda name, _d, _t: seen.append(name))
+        assert set(seen) == {dois.NCBI_FILE}
 
-        def fake(_http: object, chunk: list[str], **_: object) -> list[object]:
-            calls.append(list(chunk))
-            return [default_record(p) for p in chunk]
+    def test_rejects_wrong_header(self, tmp_path: Path) -> None:
+        """表头不对时报错 —— 换了文件却接着跑会静默产出满盘错误的结果."""
+        path = write_bulk(tmp_path / dois.NCBI_FILE, [("1", "10.1/a")], ncbi=False)
+        with pytest.raises(ValueError, match="unexpected header"):
+            list(dois.iter_lookups(path, dois.SOURCE_NCBI, {"1"}))
 
-        patch_idconv(monkeypatch, fake)
-        got = dois.fetch_dois(as_transport(FakeTransport()), ["1", "2", "3", "4", "5"], batch=2)
-        assert [len(c) for c in calls] == [2, 2, 1]
-        assert len(got) == 5
-
-    def test_skips_blank_ids(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """空白 ID 不发请求."""
-        calls: list[int] = []
-
-        def fake(_http: object, chunk: list[str], **_: object) -> list[object]:
-            calls.append(len(chunk))
-            return [default_record(p) for p in chunk]
-
-        patch_idconv(monkeypatch, fake)
-        assert dois.fetch_dois(as_transport(FakeTransport()), ["", "  "]) == ()
-        assert calls == []
+    def test_rejects_empty_file(self, tmp_path: Path) -> None:
+        """空文件报错 (表头都没有)."""
+        path = tmp_path / "empty.csv.gz"
+        path.write_bytes(b"")
+        with pytest.raises(ValueError, match="empty response"):
+            list(dois.iter_lookups(path, dois.SOURCE_NCBI, {"1"}))
 
 
-class TestBackfill:
-    """Europe PMC 兜底."""
+class TestLoadIndex:
+    """两份文件合并."""
 
-    def test_only_queries_unresolved(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """只对没拿到 DOI 的发请求."""
-        seen: list[list[str]] = []
+    def test_ncbi_wins_over_epmc(self, tmp_path: Path) -> None:
+        """同一个 PMID 两份都有时取 **NCBI** —— 只有它保留 DOI 原始大小写."""
+        write_bulk(tmp_path / dois.NCBI_FILE, [("42", "10.1128/AAC.05490-11")])
+        write_bulk(tmp_path / dois.EPMC_FILE, [("42", "10.1128/aac.05490-11")], ncbi=False)
+        index = dois.load_index(tmp_path, {"42"})
+        assert index["42"].source == dois.SOURCE_NCBI
+        assert index["42"].doi == "10.1128/AAC.05490-11"
 
-        def fake(_http: object, chunk: list[str]) -> dict[str, str]:
-            seen.append(list(chunk))
-            return {chunk[0]: "10.1/lower"}
+    def test_epmc_fills_the_gaps(self, tmp_path: Path) -> None:
+        """NCBI 没有的由 EPMC 补 —— 合并覆盖率与只跑 API 相同 (96.1%)."""
+        write_bulk(tmp_path / dois.NCBI_FILE, [("1", "10.1/a")])
+        write_bulk(tmp_path / dois.EPMC_FILE, [("1", "10.1/a"), ("2", "10.1/b")], ncbi=False)
+        index = dois.load_index(tmp_path, {"1", "2"})
+        assert index["1"].source == dois.SOURCE_NCBI
+        assert index["2"].source == dois.SOURCE_EPMC
 
-        patch_epmc(monkeypatch, fake)
-        got = dois.backfill(
-            as_transport(FakeTransport()),
-            [
-                dois.DoiLookup("1", dois.STATUS_NO_DOI),
-                dois.DoiLookup("2", dois.STATUS_NO_DOI),
-            ],
-        )
-        assert seen == [["1", "2"]]
-        assert got[0].resolved is True
-        assert got[0].source == "europepmc"
-        assert got[1].status == dois.STATUS_NO_DOI
+    def test_single_file_is_enough(self, tmp_path: Path) -> None:
+        """只有一份也照跑 (缺的那份记 warning)."""
+        write_bulk(tmp_path / dois.EPMC_FILE, [("1", "10.1/a")], ncbi=False)
+        assert dois.load_index(tmp_path, {"1"})["1"].source == dois.SOURCE_EPMC
 
-    def test_skips_when_nothing_missing(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """全都有 DOI 时不发请求."""
-        patch_epmc(monkeypatch, lambda _http, _chunk: pytest.fail("should not query"))
-        got = dois.backfill(
-            as_transport(FakeTransport()),
-            [dois.DoiLookup("1", dois.STATUS_OK, "10.1/a")],
-        )
-        assert got == ()
-
-    def test_batches(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """按 EPMC_BATCH 切分."""
-        calls: list[int] = []
-
-        def fake(_http: object, chunk: list[str]) -> dict[str, str]:
-            calls.append(len(chunk))
-            return {}
-
-        patch_epmc(monkeypatch, fake)
-        missing = [dois.DoiLookup(str(i), dois.STATUS_NO_DOI) for i in range(250)]
-        dois.backfill(as_transport(FakeTransport()), missing)
-        assert calls == [100, 100, 50]
+    def test_missing_files_raise(self, tmp_path: Path) -> None:
+        """两份都不在时报错, **不静默降级到空结果** —— 否则「忘了下」会伪装成「都没有 DOI」."""
+        with pytest.raises(FileNotFoundError, match="no cached ID files"):
+            dois.load_index(tmp_path, {"1"})
 
 
-class TestEpmcChunk:
-    """Europe PMC 的请求拼装与响应过滤 (直连本模块的真函数)."""
+class TestFetchMissing:
+    """``--online`` 时补下缺的那份."""
 
-    def test_filters_by_source_med(self) -> None:
-        """响应里混着 CBA / ETH 等其它 source, 必须按 MED 过滤."""
-        payload = {
-            "resultList": {
-                "result": [
-                    {"source": "MED", "pmid": "1", "doi": "10.1/a"},
-                    {"source": "CBA", "pmid": "2", "doi": "10.1/b"},
-                    {"source": "MED", "pmid": "3", "doi": ""},
-                    {"source": "MED", "pmid": "9", "doi": "10.1/other"},
-                    "not-a-dict",
-                ]
-            }
-        }
+    def test_downloads_when_nothing_is_cached(self, tmp_path: Path) -> None:
+        """两份都不在时全下."""
         fake = FakeTransport()
-        fake.json_default = payload
-        got = dois.epmc_chunk(as_transport(fake), ["1", "2", "3"])
-        assert got == {"1": "10.1/a"}
+        fake.bulk = b"fake"
+        assert len(dois.fetch_missing(as_transport(fake), tmp_path)) == 2
+        assert len(fake.streams) == 2
 
-    def test_handles_non_dict_payload(self) -> None:
-        """响应不是对象时给空结果, 不炸."""
+    def test_only_downloads_the_missing_one(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """已有的那份不重下 (NCBI 在, 只补 EPMC)."""
+        write_bulk(tmp_path / dois.NCBI_FILE, [("1", "10.1/a")])
+        monkeypatch.setattr(
+            "pmhub.ingest.dois.ncbi_ftp.download_pmc_ids",
+            lambda *_, **__: pytest.fail("must not re-download NCBI"),
+        )
         fake = FakeTransport()
-        fake.json_default = []
-        assert dois.epmc_chunk(as_transport(fake), ["1"]) == {}
 
-    def test_splits_when_url_too_long(self) -> None:
-        """URL 过长时对半切 —— 实测 400 个 ID 会 414."""
-        calls: list[int] = []
+        def fake_epmc(_http: object, dest: Path) -> Path:
+            return write_bulk(dest, [], ncbi=False)
 
-        def fake(_http: object, chunk: list[str]) -> dict[str, str]:
-            calls.append(len(chunk))
-            if len(chunk) > 1:
-                half = len(chunk) // 2
-                merged = fake(_http, chunk[:half])
-                merged.update(fake(_http, chunk[half:]))
-                return merged
-            return {chunk[0]: "10.1/x"}
+        monkeypatch.setattr("pmhub.ingest.dois.europepmc.download_id_mappings", fake_epmc)
+        assert dois.fetch_missing(as_transport(fake), tmp_path) == (tmp_path / dois.EPMC_FILE,)
 
-        got = fake(FakeTransport(), ["1", "2", "3", "4"])
-        assert got["1"] == "10.1/x"
-        assert calls[0] == 4
+    def test_no_requests_when_both_cached(self, tmp_path: Path) -> None:
+        """两份都在时一个请求都不发."""
+        write_bulk(tmp_path / dois.NCBI_FILE, [("1", "10.1/a")])
+        write_bulk(tmp_path / dois.EPMC_FILE, [("1", "10.1/a")], ncbi=False)
+        fake = FakeTransport()
+        assert dois.fetch_missing(as_transport(fake), tmp_path) == ()
+        assert fake.streams == []
+
+    def test_creates_the_cache_dir(self, tmp_path: Path) -> None:
+        """缓存目录不存在时建出来."""
+        target = tmp_path / "nested" / "data"
+        dois.fetch_missing(as_transport(FakeTransport()), target)
+        assert target.is_dir()
+
+
+class TestResolveAndReport:
+    """解析与统计."""
+
+    def test_coverage_and_sources(self, tmp_path: Path) -> None:
+        """按来源统计, 缺的算 no_doi."""
+        write_bulk(tmp_path / dois.NCBI_FILE, [("1", "10.1/a")])
+        write_bulk(tmp_path / dois.EPMC_FILE, [("2", "10.1/b")], ncbi=False)
+        index = dois.load_index(tmp_path, {"1", "2", "3"})
+        report = dois.resolve(["1", "2", "3"], index)
+        assert report.total == 3
+        assert report.ok == 2
+        assert report.no_doi == 1
+        assert report.by_source == {dois.SOURCE_NCBI: 1, dois.SOURCE_EPMC: 1}
+
+    def test_coverage_ratio(self, tmp_path: Path) -> None:
+        """覆盖率按条数算."""
+        write_bulk(tmp_path / dois.NCBI_FILE, [("1", "10.1/a")])
+        report = dois.resolve(["1", "2"], dois.load_index(tmp_path, {"1", "2"}))
+        assert report.coverage == 0.5
+
+    def test_empty(self) -> None:
+        """空的输入不炸 (也不除零)."""
+        assert dois.build_report([], []).coverage == 0.0
+
+    def test_lookup_requires_doi_for_resolved(self) -> None:
+        """``resolved`` 同时要求 status 与 doi."""
+        assert dois.DoiLookup("1", dois.STATUS_OK, "10.1/a").resolved is True
+        assert dois.DoiLookup("1", dois.STATUS_OK, None).resolved is False
+
+    def test_unresolved_lookups_are_not_counted(self) -> None:
+        """status 是 ok 但没有 doi 的条目不算命中 (也不进 by_source)."""
+        report = dois.build_report(
+            ["1"], [dois.DoiLookup("1", dois.STATUS_OK, None, dois.SOURCE_NCBI)]
+        )
+        assert report.ok == 0
+        assert report.by_source == {}
 
 
 class TestWriteRows:
@@ -283,170 +297,6 @@ class TestWriteRows:
         dest = tmp_path / "out.csv"
         dois.write_rows(dest, [{"pmid": "1", "doi": "10.1/a"}], columns=["pmid", "doi"])
         assert dois.read_rows(dest)[0]["doi"] == "10.1/a"
-
-
-class TestResolveAndReport:
-    """解析与统计."""
-
-    def test_coverage(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """覆盖率按条数算."""
-        patch_idconv(
-            monkeypatch,
-            lambda _http, chunk, **_: [
-                default_record(chunk[0]),
-                missing_record(chunk[1]),
-            ],
-        )
-        report = dois.resolve(as_transport(FakeTransport()), ["1", "2"])
-        assert report.total == 2
-        assert report.ok == 1
-        assert report.no_doi == 1
-        assert report.coverage == 0.5
-        assert report.by_source == {"idconv": 1}
-
-    def test_empty(self) -> None:
-        """空的输入不炸 (也不除零)."""
-        report = dois.build_report([], [])
-        assert report.coverage == 0.0
-
-
-class TestHelpers:
-    """小工具."""
-
-    def test_clean_drops_blanks(self) -> None:
-        """空白与 None 丢掉了."""
-        assert dois.clean_ids(["1", "", "  ", "2"]) == ["1", "2"]
-
-    def test_report_counts_errors(self) -> None:
-        """error 单独计数, 不混进 no_doi."""
-        report = dois.build_report(
-            ["1", "2"],
-            [
-                dois.DoiLookup("1", dois.STATUS_ERROR),
-                dois.DoiLookup("2", dois.STATUS_NO_DOI),
-            ],
-        )
-        assert report.errors == 1
-        assert report.no_doi == 1
-
-    def test_lookup_requires_doi_for_resolved(self) -> None:
-        """``resolved`` 同时要求 status 与 doi."""
-        assert dois.DoiLookup("1", dois.STATUS_OK, "10.1/a").resolved is True
-        assert dois.DoiLookup("1", dois.STATUS_OK, None).resolved is False
-
-    def test_fetch_error_is_not_swallowed(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """ID Converter 的网络错误要抛出去 (那是「没问到」而不是「没有」)."""
-
-        def boom(_http: object, _chunk: list[str], **_: object) -> list[object]:
-            msg = "network down"
-            raise FetchError(msg, url="/x")
-
-        patch_idconv(monkeypatch, boom)
-        with pytest.raises(FetchError):
-            dois.fetch_dois(as_transport(FakeTransport()), ["1"])
-
-
-def read_csv(path: Path) -> list[dict[str, str]]:
-    """读 CSV (BOM 安全)."""
-    with path.open("r", encoding="utf-8-sig", newline="") as fh:
-        return [dict(row) for row in csv.DictReader(fh)]
-
-
-class TestIterBackfill:
-    """流式兜底."""
-
-    def test_yields_per_pmid(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """逐条产出, 拿到的标 ok, 没拿到的标 no_doi."""
-        monkeypatch.setattr(
-            "pmhub.ingest.dois.epmc_chunk", lambda _http, chunk: {chunk[0]: "10.1/x"}
-        )
-        got = list(dois.iter_backfill(as_transport(FakeTransport()), ["1", "2"]))
-        assert [(item.pmid, item.status) for item in got] == [
-            ("1", dois.STATUS_OK),
-            ("2", dois.STATUS_NO_DOI),
-        ]
-        assert got[0].doi == "10.1/x"
-        assert got[1].doi is None
-
-    def test_skips_blank_pmids(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """空白 PMID 不发请求."""
-        monkeypatch.setattr(
-            "pmhub.ingest.dois.epmc_chunk", lambda _http, _chunk: pytest.fail("no query")
-        )
-        assert list(dois.iter_backfill(as_transport(FakeTransport()), ["", "  "])) == []
-
-    def test_batches(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """按 batch 切分."""
-        calls: list[int] = []
-
-        def fake(_http: object, chunk: list[str]) -> dict[str, str]:
-            calls.append(len(chunk))
-            return {}
-
-        monkeypatch.setattr("pmhub.ingest.dois.epmc_chunk", fake)
-        list(dois.iter_backfill(as_transport(FakeTransport()), [str(i) for i in range(5)], batch=2))
-        assert calls == [2, 2, 1]
-
-
-class TestIterDois:
-    """流式主来源."""
-
-    def test_skip_avoids_requests(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """``skip`` 里的 PMID 不发请求 (断点续跑)."""
-        calls: list[list[str]] = []
-
-        def fake(_http: object, chunk: list[str], **_: object) -> list[object]:
-            calls.append(list(chunk))
-            return [default_record(p) for p in chunk]
-
-        monkeypatch.setattr("pmhub.ingest.dois.ncbi_api.convert_ids", fake)
-        got = list(dois.iter_dois(as_transport(FakeTransport()), ["1", "2", "3"], skip={"1", "3"}))
-        assert calls == [["2"]]
-        assert [item.pmid for item in got] == ["2"]
-
-    def test_all_skipped_makes_no_request(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """全被跳过时不发请求."""
-        monkeypatch.setattr(
-            "pmhub.ingest.dois.ncbi_api.convert_ids", lambda *_, **__: pytest.fail("no query")
-        )
-        assert list(dois.iter_dois(as_transport(FakeTransport()), ["1"], skip={"1"})) == []
-
-
-class TestEpmcUrlSplitting:
-    """URL 过长时的对半切 (实测 400 个 ID 会 414)."""
-
-    def test_splits_and_merges(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """URL 超长时切成两半, 结果合并.
-
-        ⚠️ 先抓住真函数再打桩 —— 直接 ``monkeypatch.setattr`` 会把被测对象本身也
-        换掉, 测出来的就不是真实现了。
-        """
-        real = dois.epmc_chunk
-        calls: list[list[str]] = []
-
-        def leaf(_http: object, chunk: list[str]) -> dict[str, str]:
-            calls.append(list(chunk))
-            return {pmid: f"10.1/{pmid}" for pmid in chunk}
-
-        monkeypatch.setattr("pmhub.ingest.dois.EPMC_MAX_URL", 10)
-
-        def recurse(http: object, chunk: list[str]) -> dict[str, str]:
-            if len(chunk) > 1:
-                return leaf(http, chunk)
-            return {}
-
-        monkeypatch.setattr("pmhub.ingest.dois.epmc_chunk", recurse)
-        got = real(as_transport(FakeTransport()), ["1", "2", "3", "4"])
-        assert set(got) == {"1", "2", "3", "4"}
-        assert [len(c) for c in calls] == [2, 2]
-
-    def test_single_id_does_not_recurse_forever(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """只剩 1 个 ID 时不再切 (``max(1, ...)`` 守住), 直接发出请求."""
-        real = dois.epmc_chunk
-        monkeypatch.setattr("pmhub.ingest.dois.EPMC_MAX_URL", 0)
-        fake = FakeTransport()
-        fake.json_default = {"resultList": {"result": [{"source": "MED", "pmid": "1", "doi": "x"}]}}
-        assert real(as_transport(fake), ["1"]) == {"1": "x"}
 
 
 class TestDedupe:
@@ -475,3 +325,47 @@ class TestDedupe:
         path = tmp_path / "a.csv"
         path.write_text("pmid,extra\n1,a\n   ,b\n", encoding="utf-8")
         assert dois.read_pmids(path) == ("1",)
+
+
+class TestCacheFile:
+    """缓存文件落点."""
+
+    def test_joins_the_dir(self, tmp_path: Path) -> None:
+        """落在 cache_dir 下, 文件名固定."""
+        assert dois.cache_file(tmp_path, dois.NCBI_FILE) == tmp_path / dois.NCBI_FILE
+
+    def test_default_dir_is_data(self) -> None:
+        """默认缓存目录是 ./data/."""
+        assert Path("data") == dois.DEFAULT_CACHE_DIR
+
+
+class TestNormalizeContract:
+    """``pmhub.services.ids`` 的契约 —— 钉住「为什么 DOI 不走它」."""
+
+    def test_strips_the_resolver_prefix(self) -> None:
+        """实测 EPMC 那份 4235 万行里 3360 万行是全 URL 形式."""
+        ident = ids.normalize(ids.Scheme.DOI, "https://doi.org/10.1038/nature12373")
+        assert ident is not None
+        assert ident.value == "10.1038/nature12373"
+
+    def test_lowercases_the_doi(self) -> None:
+        """⚠️ 它**会**小写化 —— 所以 :func:`pmhub.ingest.dois._raw` 故意不用它.
+
+        存储主机大小写敏感, 而归一掉的正是 NCBI 那份独有的价值 (实测 11.5% 的
+        行带大写)。
+        """
+        ident = ids.normalize(ids.Scheme.DOI, "10.1128/AAC.05490-11")
+        assert ident is not None
+        assert ident.value == "10.1128/aac.05490-11"
+
+    def test_epmc_url_form_is_stripped_without_touching_case(self, tmp_path: Path) -> None:
+        """EPMC 那份 79% 的行带 ``https://doi.org/`` 前缀 —— 剥前缀但**不**动大小写."""
+        path = write_bulk(tmp_path / dois.EPMC_FILE, [("42", "https://doi.org/10.1/A")], ncbi=False)
+        got = list(dois.iter_lookups(path, dois.SOURCE_EPMC, {"42"}))
+        assert got[0].doi == "10.1/A"
+
+    def test_keeps_the_doi_case(self, tmp_path: Path) -> None:
+        """⭐ NCBI 那份独有的大写必须原样带出来 —— 归一掉就是白丢命中."""
+        path = write_bulk(tmp_path / dois.NCBI_FILE, [("42", "10.1128/AAC.05490-11")])
+        got = list(dois.iter_lookups(path, dois.SOURCE_NCBI, {"42"}))
+        assert got[0].doi == "10.1128/AAC.05490-11"

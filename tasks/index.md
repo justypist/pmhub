@@ -37,7 +37,7 @@ src/pmhub/
 ⚠️ 原计划还要落 `core/` 与 `ingest/xlsx.py` / `pubmed.py` / `pipeline.py`,
 **四期都没建** (理由见 [phase-4/README.md](phase-4/README.md) 的「偏离 1/2」):
 读 PMID 走标准库 `csv` (`data/pmids.csv` 是单列 CSV), 断点续跑由文件系统 +
-输出 CSV 承担。所以 `dependencies` **仍然是空的**, 零依赖契约未受影响。
+输出 CSV 承担。`dependencies` 在四期末只有 `tqdm` 一项 (cli 的进度条), `services/` 的零依赖契约未受影响 (见 [design.md](../docs/design.md#明确不做) 与 `tests/services/test_contract.py`)。
 
 ### 1.1 前三期: 只动 `services/`
 
@@ -288,7 +288,7 @@ pmh stats -i data/result.csv
 
 - `pmhub.core.*` / `pmhub.ingest.*` / `pmhub.cli`
 - 任何提及 `work` / `holding` / UUID / SQLite 的代码
-- 任何第三方库 (项目保持 `dependencies = []`)
+- 任何第三方库 (`services/` 保持零依赖; `tqdm` 只在 `cli.py`)
 
 这条约束由测试强制: 见 §5 的契约测试。
 

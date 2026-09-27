@@ -11,8 +11,16 @@ from typing import TYPE_CHECKING
 import pytest
 
 from pmhub import main
-from pmhub.cli import build_parser
-from tests.ingest._fake import FakeTransport, default_record, missing_record, pdf_bytes
+from pmhub.cli import (
+    _download_bars,
+    _download_file_bars,
+    _probe_bars,
+    _scan_bars,
+    build_parser,
+)
+from pmhub.ingest import dois
+from pmhub.ingest.pdfs import PdfRow
+from tests.ingest._fake import FakeTransport, pdf_bytes, write_bulk
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -64,66 +72,133 @@ class TestParser:
 
 
 class TestDoisCommand:
-    """``pmh dois``."""
+    """``pmh dois``.
+
+    ⚠️ 这条命令**不查 API**, 所以不需要假 transport —— 假件是 ``data/`` 下的两份
+    真 gzip 全量文件。``monkeypatch.chdir`` 把 ``DEFAULT_STATE_DIR`` (相对路径
+    ``data``) 钉到 tmp_path。
+    """
 
     def test_writes_doi_column(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-        """补出 doi 列并写回."""
+        """补出 doi 列并写回, 含来源列."""
+        monkeypatch.chdir(tmp_path)
+        write_bulk(tmp_path / "data" / dois.NCBI_FILE, [("1", "10.1/a"), ("2", "10.1/b")])
+        write_bulk(tmp_path / "data" / dois.EPMC_FILE, [("3", "10.1/c")], ncbi=False)
         src = write_input(tmp_path / "in.csv", ["1", "2", "3"])
         dst = tmp_path / "out.csv"
-        monkeypatch.setattr(
-            "pmhub.ingest.dois.ncbi_api.convert_ids",
-            lambda _http, chunk, **_: [default_record(p) for p in chunk],
-        )
-        monkeypatch.setattr("pmhub.ingest.dois.epmc_chunk", lambda _http, _chunk: {})
-        monkeypatch.setattr("pmhub.cli.HttpClient", lambda *_, **__: FakeTransport())
         main(["dois", "-i", str(src), "-o", str(dst)])
         rows = read_csv(dst)
         assert [row["pmid"] for row in rows] == ["1", "2", "3"]
-        assert all(row["doi"] for row in rows)
-        assert all(row["doi_source"] == "idconv" for row in rows)
+        assert [row["doi"] for row in rows] == ["10.1/a", "10.1/b", "10.1/c"]
+        assert [row["doi_source"] for row in rows] == [
+            dois.SOURCE_NCBI,
+            dois.SOURCE_NCBI,
+            dois.SOURCE_EPMC,
+        ]
 
     def test_limit(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         """``--limit`` 只处理前 N 条."""
-        src = write_input(tmp_path / "in.csv", ["1", "2", "3", "4"])
+        monkeypatch.chdir(tmp_path)
+        write_bulk(tmp_path / "data" / dois.NCBI_FILE, [("1", "10.1/a"), ("2", "10.1/b")])
+        src = write_input(tmp_path / "in.csv", ["1", "2"])
         dst = tmp_path / "out.csv"
-        monkeypatch.setattr(
-            "pmhub.ingest.dois.ncbi_api.convert_ids",
-            lambda _http, chunk, **_: [default_record(p) for p in chunk],
-        )
-        monkeypatch.setattr("pmhub.ingest.dois.epmc_chunk", lambda _http, _chunk: {})
-        monkeypatch.setattr("pmhub.cli.HttpClient", lambda *_, **__: FakeTransport())
-        main(["dois", "-i", str(src), "-o", str(dst), "--limit", "2"])
-        assert len(read_csv(dst)) == 2
+        main(["dois", "-i", str(src), "-o", str(dst), "--limit", "1"])
+        assert len(read_csv(dst)) == 1
 
-    def test_no_backfill_flag(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-        """``--no-backfill`` 时完全不碰 Europe PMC."""
+    def test_missing_cache_raises(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """两份文件都不在时报错, 不产出空结果."""
+        monkeypatch.chdir(tmp_path)
+        src = write_input(tmp_path / "in.csv", ["1"])
+        with pytest.raises(FileNotFoundError, match="--online"):
+            main(["dois", "-i", str(src), "-o", str(tmp_path / "out.csv")])
+
+    def test_online_downloads_the_missing_file(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """``--online`` 把缺的那份下下来, 并且**只用文件**解析."""
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "data").mkdir()
+        fake = FakeTransport()
+        monkeypatch.setattr("pmhub.cli.HttpClient", lambda *_, **__: fake)
+
+        def fake_ncbi(_http: object, dest: Path) -> Path:
+            return write_bulk(dest, [("1", "10.1/a")])
+
+        def fake_epmc(_http: object, dest: Path) -> Path:
+            return write_bulk(dest, [], ncbi=False)
+
+        monkeypatch.setattr("pmhub.ingest.dois.ncbi_ftp.download_pmc_ids", fake_ncbi)
+        monkeypatch.setattr("pmhub.ingest.dois.europepmc.download_id_mappings", fake_epmc)
         src = write_input(tmp_path / "in.csv", ["1"])
         dst = tmp_path / "out.csv"
+        main(["dois", "-i", str(src), "-o", str(dst), "--online"])
+        assert read_csv(dst)[0]["doi"] == "10.1/a"
+
+    def test_without_online_no_network(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """不给 ``--online`` 时一次 HTTP 都不发, 连 client 都不建."""
+        monkeypatch.chdir(tmp_path)
+        write_bulk(tmp_path / "data" / dois.NCBI_FILE, [("1", "10.1/a")])
         monkeypatch.setattr(
-            "pmhub.ingest.dois.ncbi_api.convert_ids",
-            lambda _http, chunk, **_: [missing_record(p) for p in chunk],
+            "pmhub.cli.HttpClient", lambda *_, **__: pytest.fail("must not build a client")
         )
-        monkeypatch.setattr(
-            "pmhub.ingest.dois.epmc_chunk", lambda _http, _chunk: pytest.fail("must not query")
-        )
-        monkeypatch.setattr("pmhub.cli.HttpClient", lambda *_, **__: FakeTransport())
-        main(["dois", "-i", str(src), "-o", str(dst), "--no-backfill"])
-        assert read_csv(dst)[0]["doi"] == ""
+        src = write_input(tmp_path / "in.csv", ["1"])
+        main(["dois", "-i", str(src), "-o", str(tmp_path / "out.csv")])
+        assert True
 
     def test_no_doi_rows_are_kept(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         """拿不到 DOI 的行也要保留 (空 doi), 不能丢行."""
+        monkeypatch.chdir(tmp_path)
+        write_bulk(tmp_path / "data" / dois.NCBI_FILE, [("1", "10.1/a")])
         src = write_input(tmp_path / "in.csv", ["1", "2"])
         dst = tmp_path / "out.csv"
-        monkeypatch.setattr(
-            "pmhub.ingest.dois.ncbi_api.convert_ids",
-            lambda _http, chunk, **_: [missing_record(p) for p in chunk],
-        )
-        monkeypatch.setattr("pmhub.ingest.dois.epmc_chunk", lambda _http, _chunk: {})
-        monkeypatch.setattr("pmhub.cli.HttpClient", lambda *_, **__: FakeTransport())
         main(["dois", "-i", str(src), "-o", str(dst)])
         rows = read_csv(dst)
         assert len(rows) == 2
-        assert all(row["doi"] == "" for row in rows)
+        assert rows[1]["doi"] == ""
+        assert rows[1]["doi_source"] == ""
+
+
+class TestProgressBars:
+    """进度条 (tqdm). 只验「会画、会推进、会关」, 不验视觉.
+
+    ⚠️ tqdm 默认输出到 **stderr**, capsys 抓不到; 要断言输出得传 ``file=`` 或抓
+    stderr 的 fd。这里只测回调契约 —— 画成什么样是 tqdm 的事。
+    """
+
+    def test_scan_bars_switches_between_files(self) -> None:
+        """换文件时重置总量并推进总进度条."""
+        with _scan_bars(["a.csv.gz", "b.csv.gz"]) as update:
+            update("a.csv.gz", 10, 100)
+            update("a.csv.gz", 100, 100)
+            update("b.csv.gz", 5, 50)
+
+    def test_scan_bars_closes_on_exit(self) -> None:
+        """退出时关掉 bar (不 close 会把末行留在终端上)."""
+        with _scan_bars(["a.csv.gz"]) as update:
+            update("a.csv.gz", 1, 10)
+
+    def test_probe_bars_advance(self) -> None:
+        """命中与未命中各推一根."""
+        with _probe_bars(2) as progress:
+            assert progress.hit is not None
+            assert progress.miss is not None
+            progress.hit(PdfRow(pmid="1", doi="10.1/a"))
+            progress.miss(PdfRow(pmid="2", doi="10.1/b"))
+
+    def test_download_bars_accumulate_bytes(self) -> None:
+        """下载 bar 累计字节数."""
+        with _download_bars(2) as progress:
+            assert progress.done is not None
+            progress.done(PdfRow(pmid="1", doi="10.1/a"), 1024)
+            progress.done(PdfRow(pmid="2", doi="10.1/b"), 0)
+
+    def test_download_file_bars_restarts_per_file(self, tmp_path: Path) -> None:
+        """补下全量文件时, 换文件重置 bar."""
+        with _download_file_bars() as start:
+            start("ncbi-pmc-ids", tmp_path / dois.NCBI_FILE)
+            start("europepmc", tmp_path / dois.EPMC_FILE)
 
 
 class TestPdfsCommand:

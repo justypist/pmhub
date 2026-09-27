@@ -89,17 +89,19 @@ pmh fetch-pdfs --input <xlsx> [--sheet NAME] [--column NAME]
 ## 5. 执行流程
 
 ```
-stage ids       读 xlsx -> efetch 批量取 DOI -> 落 id_lookup + id_map
-                    (缺失的走 EPMC fallback; 结果里保留原始大小写)
-stage probe     id_lookup 里 status='ok' 的 -> 大小写梯子 HEAD
-                    -> 命中写 holding(channel='scihub-pdf', status='hit', url, size)
-                    -> 未命中写 status='miss'
+stage ids       读 PMID 清单 -> 解析 DOI (只读 data/ 下的两份全量文件, 不查 API)
+                    -> 写 pmid,doi,doi_source 三列
+stage probe     doi 非空的 -> 大小写梯子 HEAD
+                    -> 命中下载, 未命中留空
 stage download  holding 里 status='hit' 且未下载的 -> GET 落盘
                     -> 校验 %PDF- 魔数 -> 写 pdf_file (path/size/sha256)
                     -> 失败写 status='error' 并保留原因
 ```
 
-三个阶段各自独立可重入。**`--stage all` 就是顺序跑三遍。**
+三段串起来跑, 各自独立可重入。**`--stage all` 就是顺序跑三遍。**
+
+⚠️ 实际实现**没有 `--stage`** —— 是 `pmh dois` / `pmh pdfs` 两条独立命令,
+断点续跑靠 PDF 文件是否已在磁盘上 (见 [README](README.md)「偏离 2」)。
 
 ### 落盘布局
 
@@ -119,7 +121,7 @@ stage download  holding 里 status='hit' 且未下载的 -> GET 落盘
 
 | 阶段 | 并发 | 依据 |
 | --- | --- | --- |
-| ids (efetch) | 2, `rate=3.0` | NCBI 端点已配 (三期) |
+| ids | 0 (不联网) | 只读本地全量文件, 见 [03](03-ingest.md) |
 | probe | **32** | 实测拐点, 23 req/s |
 | download | **32** | 实测 17 MB/s, 64 反而退化 |
 
@@ -138,19 +140,18 @@ SQLite 的 WAL 是「多读单写」。
 ```json
 {
   "input": {"file": "...", "sheet": "...", "column": "..."},
-  "pmids": {"total": 733061, "doi_found": 704000, "no_doi": 28888, "bad_id": 173},
+  "pmids": {"total": 733061, "doi_found": 704311, "no_doi": 28750},
   "probe": {"tried": 704000, "hit": 625283, "miss": 78717,
             "variant_hist": {"0": 558000, "1": 62000, "2": 5283}},
   "download": {"done": 625283, "bytes": 560000000000, "errors": 12},
-  "by_source": {"pubmed-efetch": 702000, "epmc": 2000},
+  "by_source": {"ncbi-pmc-ids": 146747, "europepmc": 557564},
   "by_pmid_bucket": {
     "lt5M":      {"count": 30496,  "doi": 21713,  "hit": 21105},
     "5M-36.3M":  {"count": 610927, "doi": 591377, "hit": 561808},
     "36.3M-40.6M": {"count": 83429, "doi": 82094, "hit": 13382},
-    "gt40.6M":   {"count": 8209,   "doi": 8209,   "hit": 1445},
-    "gt41.5M_bad_id": {"count": 173}
+    "gt40.6M":   {"count": 8209,   "doi": 8209,   "hit": 1445}
   },
-  "elapsed_sec": 74000,
+  "elapsed_sec": 80,
   "generated_at": "2026-09-28T00:00:00+00:00"
 }
 ```

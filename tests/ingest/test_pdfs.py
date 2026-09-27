@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from pmhub.ingest import pdfs
+from pmhub.ingest.pdfs import PdfRow
 from pmhub.services.net import FetchError, HeadInfo
 from pmhub.services.scihub_pdf import PdfRef, pdf_url
 from tests.ingest._fake import FakeTransport, as_transport, pdf_bytes
@@ -283,6 +284,77 @@ class TestReport:
         summary = pdfs.report(rows)
         assert summary.not_in_scihub == 1
         assert summary.errors == 2
+
+
+class TestProgressHooks:
+    """进度回调 —— CLI 靠它画进度条."""
+
+    def test_probe_reports_hits_and_misses(self) -> None:
+        """命中走 hit, 未命中走 miss, 各报一次."""
+        fake = FakeTransport().add_pdf("10.1/a", pdf_bytes("10.1/a"))
+        rows = [PdfRow(pmid="1", doi="10.1/a"), PdfRow(pmid="2", doi="10.1/b")]
+        hits: list[str] = []
+        misses: list[str] = []
+        pdfs.probe_all(
+            as_transport(fake),
+            rows,
+            progress=pdfs.Progress(
+                hit=lambda r: hits.append(r.pmid), miss=lambda r: misses.append(r.pmid)
+            ),
+        )
+        assert hits == ["1"]
+        assert misses == ["2"]
+
+    def test_probe_progress_is_optional(self) -> None:
+        """不传 progress 时照常工作."""
+        fake = FakeTransport().add_pdf("10.1/a", pdf_bytes("10.1/a"))
+        rows = [PdfRow(pmid="1", doi="10.1/a")]
+        got, hits = pdfs.probe_all(as_transport(fake), rows)
+        assert len(hits) == 1
+        assert got[0].pmid == "1"
+
+    def test_download_reports_bytes(self, tmp_path: Path) -> None:
+        """每下完一条报一次 (行, 字节数); 失败报 0."""
+        fake = FakeTransport().add_pdf("10.1/a", pdf_bytes("10.1/a"))
+        rows = [PdfRow(pmid="1", doi="10.1/a"), PdfRow(pmid="2", doi="10.1/b")]
+        _, hits = pdfs.probe_all(as_transport(fake), rows)
+        seen: list[tuple[str, int]] = []
+        pdfs.download_all(
+            as_transport(fake),
+            tmp_path,
+            rows,
+            hits,
+            progress=pdfs.Progress(done=lambda r, n: seen.append((r.pmid, n))),
+        )
+        assert seen == [("1", len(pdf_bytes("10.1/a")))]
+
+    def test_download_reports_zero_on_error(self, tmp_path: Path) -> None:
+        """下载失败也回调, 字节数为 0 —— 否则进度条永远到不了终点."""
+
+        class Boom(FakeTransport):
+            def stream_to(
+                self,
+                url: str,
+                dest: Path,  # noqa: ARG002
+                *,
+                endpoint: str,  # noqa: ARG002
+                resume: bool = True,  # noqa: ARG002
+            ) -> Path:
+                msg = "download failed"
+                raise FetchError(msg, url=url)
+
+        fake = Boom().add_pdf("10.1/a", pdf_bytes("10.1/a"))
+        rows = [PdfRow(pmid="1", doi="10.1/a")]
+        _, hits = pdfs.probe_all(as_transport(fake), rows)
+        seen: list[tuple[str, int]] = []
+        pdfs.download_all(
+            as_transport(fake),
+            tmp_path,
+            rows,
+            hits,
+            progress=pdfs.Progress(done=lambda r, n: seen.append((r.pmid, n))),
+        )
+        assert seen == [("1", 0)]
 
 
 class TestWriteRows:
