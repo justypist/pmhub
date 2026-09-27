@@ -2,6 +2,8 @@ fail_fast = false
 
 default_install_hook_types = ["pre-commit", "pre-push"]
 
+# pytest 只跑在 CI (太慢, 不挡本地提交与推送)
+
 [[repos]]
 repo = "builtin"
 
@@ -82,14 +84,4 @@ language = "system"
 entry = "uv run --frozen ty check"
 types = ["python"]
 pass_filenames = false
-require_serial = true
-
-[[repos.hooks]]
-id = "pytest"
-name = "pytest"
-language = "system"
-entry = "uv run --frozen pytest --quiet"
-types = ["python"]
-pass_filenames = false
-stages = ["pre-push"]
 require_serial = true
