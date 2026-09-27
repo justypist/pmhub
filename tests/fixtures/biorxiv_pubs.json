@@ -1,0 +1,52 @@
+{
+  "collection": [
+    {
+      "preprint_author_corresponding": "Miha  Moskon",
+      "preprint_author_corresponding_institution": "Faculty of Computer and Information Science, University of Ljubljana",
+      "preprint_authors": "Moskon, M.; Pusnik, Z.; Magdevska, L.; Zimic, N.; Mraz, M.",
+      "preprint_category": "synthetic biology",
+      "preprint_date": "2020-03-05",
+      "preprint_doi": "10.1101/2020.03.04.976290",
+      "preprint_platform": "bioRxiv",
+      "preprint_title": "A Computational Design of a Programmable Biological Processor",
+      "published_date": "2022-09-11",
+      "published_doi": "10.1016/j.biosystems.2022.104778",
+      "published_journal": "Biosystems"
+    },
+    {
+      "preprint_author_corresponding": "Andrew  Knapp",
+      "preprint_author_corresponding_institution": "Natural History Museum",
+      "preprint_authors": "Gerstenhaber, C.; Knapp, A.",
+      "preprint_category": "evolutionary biology",
+      "preprint_date": "2022-06-01",
+      "preprint_doi": "10.1101/2022.06.01.494318",
+      "preprint_platform": "bioRxiv",
+      "preprint_title": "Sexual selection leads to positive allometry but not sexual dimorphism in the expression of horn shape in the blue wildebeest, Connochaetes taurinus.",
+      "published_date": "2022-09-11",
+      "published_doi": "10.1186/s12862-022-02060-3",
+      "published_journal": "BMC Ecology and Evolution"
+    },
+    {
+      "preprint_author_corresponding": "Elise  Koch",
+      "preprint_author_corresponding_institution": "Umea University",
+      "preprint_authors": "Koch, E.; Kauppi, K.; Chen, C.-H.",
+      "preprint_category": "genetics",
+      "preprint_date": "2022-03-07",
+      "preprint_doi": "10.1101/2022.03.07.483231",
+      "preprint_platform": "bioRxiv",
+      "preprint_title": "Candidates for Drug Repurposing to Address the Cognitive Symptoms in Schizophrenia",
+      "published_date": "2022-09-11",
+      "published_doi": "10.1016/j.pnpbp.2022.110637",
+      "published_journal": "Progress in Neuro-Psychopharmacology and Biological Psychiatry"
+    }
+  ],
+  "messages": [
+    {
+      "count": 9,
+      "cursor": 0,
+      "interval": "2022-09-11:2022-09-11",
+      "status": "ok",
+      "total": "9"
+    }
+  ]
+}

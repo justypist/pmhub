@@ -1,0 +1,261 @@
+{
+  "header": {
+    "maxScore": 9.480827,
+    "numFound": 37957,
+    "page": 1,
+    "pageSize": 3,
+    "queryTime": 245
+  },
+  "results": [
+    {
+      "authors": [
+        {
+          "fullName": "Achterbergh, J.M.I.M.",
+          "name": "J. M. I. M.",
+          "pid": null,
+          "rank": 1,
+          "surname": "Achterbergh"
+        },
+        {
+          "fullName": "Vriens, D.J.",
+          "name": "D. J.",
+          "pid": null,
+          "rank": 2,
+          "surname": "Vriens"
+        }
+      ],
+      "bestAccessRight": {
+        "code": "c_f1cf",
+        "label": "EMBARGO",
+        "scheme": "http://vocabularies.coar-repositories.org/documentation/access_rights/"
+      },
+      "codeRepositoryUrl": null,
+      "contactGroups": null,
+      "contactPeople": null,
+      "container": null,
+      "contributors": null,
+      "countries": [
+        {
+          "code": "NL",
+          "label": "Netherlands",
+          "provenance": null
+        }
+      ],
+      "coverages": null,
+      "dateOfCollection": null,
+      "descriptions": [
+        "Contains fulltext : 87022.pdf (Publisher’s version ) (Closed access) Contains fulltext : 87022_(1).pdf (Publisher’s version ) (Closed access) Contains fulltext : 87022_(2).pdf (Publisher’s version ) (Closed access) Contains fulltext : 87022_(3).pdf (Publisher’s version ) (Closed access) Contains fulltext : 87022_(4).pdf (Publisher’s version ) (Closed access) Contains fulltext : 87022_(5).pdf (Publisher’s version ) (Closed access) Contains fulltext : 87022_(6).pdf (Publisher’s version ) (Closed access) Contains fulltext : 87022_(7).pdf (Publisher’s version ) (Closed access) Contains fulltext : 87022_(8).pdf (Publisher’s version ) (Closed access) Contains fulltext : 87022_(9).pdf (Publisher’s version ) (Closed access) Contains fulltext : 87022_(10).pdf (Publisher’s version ) (Closed access) Contains fulltext : 87022_(11).pdf (Publisher’s version ) (Closed access) Contains fulltext : 87022_(12).pdf (Publisher’s version ) (Closed access)",
+        "391 p."
+      ],
+      "documentationUrls": null,
+      "embargoEndDate": null,
+      "formats": null,
+      "geoLocations": null,
+      "id": "od______1236::0ed2c71611ab2b42eea3b467a00505c2",
+      "indicators": {
+        "citationImpact": {
+          "citationClass": "C5",
+          "citationCount": 0.0,
+          "impulse": 0.0,
+          "impulseClass": "C5",
+          "influence": 2.1746283e-9,
+          "influenceClass": "C5",
+          "popularity": 3.695715e-10,
+          "popularityClass": "C5"
+        }
+      },
+      "instances": [
+        {
+          "alternateIdentifiers": [
+            {
+              "scheme": "doi",
+              "value": "10.1007/978-3-642-14316-8"
+            }
+          ],
+          "pids": [
+            {
+              "scheme": "handle",
+              "value": "2066/87022"
+            }
+          ],
+          "publicationDate": "2010-01-01",
+          "refereed": "nonPeerReviewed",
+          "type": "Book",
+          "urls": [
+            "http://hdl.handle.net/2066/87022"
+          ]
+        }
+      ],
+      "isGreen": false,
+      "isInDiamondJournal": false,
+      "language": {
+        "code": "und",
+        "label": "Undetermined"
+      },
+      "lastUpdateTimeStamp": null,
+      "mainTitle": "Organizations: Social Systems Conducting Experiments Second Revised Edition",
+      "openAccessColor": null,
+      "originalIds": [
+        "oai:repository.ubn.ru.nl:2066/87022",
+        "50|od______1236::0ed2c71611ab2b42eea3b467a00505c2"
+      ],
+      "pids": [
+        {
+          "scheme": "handle",
+          "value": "2066/87022"
+        }
+      ],
+      "programmingLanguage": null,
+      "publicationDate": "2010-01-01",
+      "publiclyFunded": false,
+      "publisher": "Heidelberg : Springer",
+      "size": null,
+      "sources": null,
+      "subTitle": null,
+      "subjects": [
+        {
+          "provenance": null,
+          "subject": {
+            "scheme": "keyword",
+            "value": "Responsible Organization"
+          }
+        }
+      ],
+      "tools": null,
+      "type": "publication",
+      "version": null
+    },
+    {
+      "authors": [
+        {
+          "fullName": "Martin Paul Eve",
+          "name": "Martin Paul",
+          "pid": {
+            "id": {
+              "scheme": "orcid_pending",
+              "value": "0000-0002-5589-8511"
+            },
+            "provenance": null
+          },
+          "rank": 1,
+          "surname": "Eve"
+        }
+      ],
+      "bestAccessRight": {
+        "code": "c_abf2",
+        "label": "OPEN",
+        "scheme": "http://vocabularies.coar-repositories.org/documentation/access_rights/"
+      },
+      "codeRepositoryUrl": null,
+      "contactGroups": null,
+      "contactPeople": null,
+      "container": null,
+      "contributors": null,
+      "countries": null,
+      "coverages": null,
+      "dateOfCollection": null,
+      "descriptions": [
+        "<jats:p>As I ramp up my efforts to bring the critique of closed access journals to the fore I expect at some point to encounter the charge of hypocrisy; I publish in closed journals. Having just seen a post on twitter criticizing research on Open Access published in a closed destination, I wanted here to briefly outline a justification for this. I am not a tenured professor.</jats:p>"
+      ],
+      "documentationUrls": null,
+      "embargoEndDate": null,
+      "formats": [
+        "text/plain"
+      ],
+      "geoLocations": null,
+      "id": "doi_dedup___::0c86000121a178865680befab5f44da4",
+      "indicators": {
+        "citationImpact": {
+          "citationClass": "C5",
+          "citationCount": 0.0,
+          "impulse": 0.0,
+          "impulseClass": "C5",
+          "influence": 2.1746283e-9,
+          "influenceClass": "C5",
+          "popularity": 4.0211975e-10,
+          "popularityClass": "C5"
+        }
+      },
+      "instances": [
+        {
+          "license": "CC BY",
+          "pids": [
+            {
+              "scheme": "doi",
+              "value": "10.59348/tbsaa-q3340"
+            }
+          ],
+          "publicationDate": "2011-09-02",
+          "refereed": "peerReviewed",
+          "type": "Article",
+          "urls": [
+            "https://doi.org/10.59348/tbsaa-q3340"
+          ]
+        }
+      ],
+      "isGreen": true,
+      "isInDiamondJournal": false,
+      "language": {
+        "code": "und",
+        "label": "Undetermined"
+      },
+      "lastUpdateTimeStamp": null,
+      "mainTitle": "Immanent critique of closed access publication",
+      "openAccessColor": "hybrid",
+      "originalIds": [
+        "10.59348/tbsaa-q3340",
+        "50|doiboost____|0c86000121a178865680befab5f44da4",
+        "10.59348/k6330-5c655",
+        "50|doiboost____|329cbabfa3839824acf07ac21f3d0fbd",
+        "50|core_ac_uk__::00b1c560684c8a2cfb62df6bf876ff1b",
+        "oai:eprints.bbk.ac.uk.oai2:17230"
+      ],
+      "pids": [
+        {
+          "scheme": "doi",
+          "value": "10.59348/tbsaa-q3340"
+        },
+        {
+          "scheme": "doi",
+          "value": "10.59348/k6330-5c655"
+        }
+      ],
+      "programmingLanguage": null,
+      "publicationDate": "2011-09-02",
+      "publiclyFunded": false,
+      "publisher": "Front Matter",
+      "size": null,
+      "sources": [
+        "Crossref",
+        "martineve.com"
+      ],
+      "subTitle": null,
+      "subjects": [
+        {
+          "provenance": null,
+          "subject": {
+            "scheme": "FOS",
+            "value": "05 social sciences"
+          }
+        },
+        {
+          "provenance": null,
+          "subject": {
+            "scheme": "keyword",
+            "value": "eh"
+          }
+        },
+        {
+          "provenance": null,
+          "subject": {
+            "scheme": "FOS",
+            "value": "0509 other social sciences"
+          }
+        }
+      ],
+      "tools": null,
+      "type": "publication",
+      "version": null
+    }
+  ]
+}

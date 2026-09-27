@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/">
+  <responseDate>2026-09-26T17:51:55Z</responseDate>
+  <request verb="ListRecords" metadataPrefix="arXivRaw">http://oaipmh.arxiv.org/oai</request>
+  <ListRecords>
+    <record>
+      <header>
+        <identifier>oai:arXiv.org:0807.1064</identifier>
+        <datestamp>2026-09-21</datestamp>
+        <setSpec>physics:physics:gen-ph</setSpec>
+      </header>
+      <metadata>
+        <arXivRaw xmlns="http://arxiv.org/OAI/arXivRaw/">
+          <id>0807.1064</id>
+          <submitter>Eduardo Lopez Sandoval</submitter>
+          <version version="v1"><date>Mon, 07 Jul 2008 16:30:23 GMT</date><size>221kb</size></version>
+          <version version="v2"><date>Mon, 08 Feb 2010 21:46:41 GMT</date><size>233kb</size></version>
+          <title>Regular points in affine Springer fibers</title>
+          <authors>Mark Goresky (IAS), Robert Kottwitz (University of Chicago)</authors>
+          <categories>math.RT</categories>
+          <comments>11 pages</comments>
+          <abstract>  Work of Kazhdan-Lusztig suggests the importance of points.</abstract>
+        </arXivRaw>
+      </metadata>
+    </record>
+  </ListRecords>
+</OAI-PMH>

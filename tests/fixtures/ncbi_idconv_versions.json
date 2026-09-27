@@ -1,0 +1,42 @@
+{
+  "records": [
+    {
+      "aiid": 12805672,
+      "doi": "10.1093/sysbio/syaf054",
+      "pmcid": "PMC12805672",
+      "pmid": 40795361,
+      "requested-id": "PMC12805672",
+      "versions": [
+        {
+          "aiid": 12805672,
+          "current": true,
+          "doi": "10.1093/sysbio/syaf054",
+          "pmcid": "PMC12805672.1"
+        },
+        {
+          "aiid": 13198418,
+          "current": false,
+          "doi": "10.1093/sysbio/syaf054",
+          "mid": "NIHMS2177273",
+          "pmcid": "PMC12805672.2"
+        }
+      ]
+    }
+  ],
+  "request": {
+    "echo": "ids=PMC12805672&format=json&versions=yes&showaiid=yes",
+    "format": "json",
+    "ids": [
+      "PMC12805672"
+    ],
+    "idtype": "pmcid",
+    "showaiid": "yes",
+    "versions": "yes",
+    "warnings": [
+      "query param `email` is missing.",
+      "query param `tool` is missing."
+    ]
+  },
+  "response-date": "2026-09-26 13:49:20",
+  "status": "ok"
+}

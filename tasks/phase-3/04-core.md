@@ -1,7 +1,7 @@
-# 15 · CORE
+# 04 · CORE
 
-> `services/core.py` · 状态 **TODO** · 依赖: [00 net](../phase-1/00-net.md), [01 ids](../phase-1/01-ids.md)
-> 二期。**唯一自己托管 5700 万 PDF 的聚合器** —— 机构库全文的最实用入口。
+> `services/core.py` · 状态 **DONE** · 依赖: [00 net](../phase-1/00-net.md), [01 ids](../phase-1/01-ids.md)
+> 三期。**唯一自己托管 5700 万 PDF 的聚合器** —— 机构库全文的最实用入口。
 
 ## 1. 目标
 
@@ -90,11 +90,18 @@ def iter_search(
 
 ## 7. 验收标准
 
-- [ ] 限流遵守 5 次/10 秒 (可用假时钟测试)
-- [ ] `download_url` 与 `full_text` 可能为 `None`, 正确解析
-- [ ] `get_work` 支持 CORE id 与 DOI 两种入参
-- [ ] 测试用 JSON fixture, 离线
-- [ ] 不 import `pmhub.*` 中除 `services.net` / `services.ids` 外的任何模块
+- [x] 限流遵守 10 次 / 10 分钟 (用假时钟测滑动窗口, 见 `net.py` 的 `_SlidingWindow`)
+- [x] `download_url` 与 `full_text` 可能为 `None`, 正确解析
+- [x] `get_work` 支持 CORE id 与 DOI 两种入参
+- [x] 测试用 JSON fixture, 离线
+- [x] 不 import `pmhub.*` 中除 `services.net` / `services.ids` 外的任何模块
+
+**`get_work` 只支持整数 id** —— 实测 `/v3/works/doi:<DOI>` 返回 404
+`No route found`, 所以「按 DOI 取单条」只能走 `search_works(q=doi:"...")`,
+而且会命中同一 DOI 的多条记录 (不同 provider 各一条)。任务文档要求的
+「两种入参」在源侧不成立, 已在 §8 记录。
+
+**实测覆盖率 100%** (134 语句 / 38 分支, 35 个测试)。
 
 ## 8. 风险与未知
 
@@ -110,6 +117,11 @@ def iter_search(
 
 若记录带完整正文, 单条可能很大。**流式解析时不要一次 build 全部记录**。
 
+**实现后实测**: 匿名用户的 `fullText` **恒为占位串**
+`"Not available for public API users."` (实测所有记录都是这一句),
+所以本模块没有流式解析的问题 —— 但 ``CoreWork.full_text`` 仍然原样保留它,
+因为「源侧说了什么」比「我们猜它有没有正文」更可靠。
+
 ### T&C 的商用边界
 
 官方说"允许商用 (受 T&C 约束)", 但**具体条款未细读**。
@@ -119,3 +131,24 @@ def iter_search(
 
 三者都覆盖机构库, 重叠度高。**建议优先 CORE** (唯一有全文),
 OpenAIRE 与 BASE 只在 CORE 覆盖不足时补充。
+
+### 实现后的实测更正
+
+1. **限额是 `10 次 / 10 分钟`, 不是「5 次 / 10 秒」** —— 实测响应头
+   `x-ratelimit-limit: 10` + `x-ratelimit-retry-after: <now+600s>`,
+   触发后连 3 秒一次的节奏也继续 429。文档的「5 次 / 10 秒」与实测不符。
+   对应 :class:`pmhub.services.net.Endpoint` 的 `window=(10, 600.0)`。
+2. **路径必须带尾斜杠** —— `/v3/search/works?q=...` 返回 **301** 跳到
+   `/v3/search/works/?q=...`。传输层**不跟随重定向** (只把 3xx 之外的状态
+   映射成错误, 实测 301 会走到 `FetchError`), 所以必须自己写对。
+3. **`/v3/works/doi:<DOI>` 不存在** —— 404 `No route found for "GET ..."`。
+   只有 `/v3/works/<整数 id>` 一条路。
+4. **源侧会用 HTTP 200 + `{"message":"Azure search failed ..."}` 表达过载** ——
+   这不是 HTTP 层错误, 也不该被当成「0 条命中」。本模块抛
+   :class:`pmhub.services.net.TransientError` (可重试的信号), 但**不自动重试**:
+   它对应的窗口是 600 秒, 而端点默认退避总共只有十几秒。
+5. **`downloadUrl` 常常是空串** —— 实测来自 Crossref provider 的记录没有自托管
+   PDF, 只有机构库那些才有。空串归 ``None``, 并用
+   :attr:`CoreWork.has_fulltext` 给出明确判据。
+6. **`offset` 没有实测到的封顶** (offset=10000 仍正常返回), 与 DOAJ 的
+   1000 条硬上限不同。免费层限流才是真正的瓶颈。

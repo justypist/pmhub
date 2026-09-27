@@ -1,0 +1,20 @@
+{
+  "errors": [
+    {
+      "code": "invalid_pmids",
+      "message": "All values of query param `ids` must be PubMed IDs (Positive Integers)."
+    }
+  ],
+  "http_status": "400",
+  "http_status_reason": "Bad Request",
+  "request": {
+    "echo": "",
+    "format": "json",
+    "ids": "40795361,10.1093/sysbio/syaf054",
+    "warnings": [
+      "query param `email` is missing."
+    ]
+  },
+  "response-date": "2026-09-26 13:49:38",
+  "status": "error"
+}

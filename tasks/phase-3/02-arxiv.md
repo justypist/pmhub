@@ -1,7 +1,7 @@
-# 13 · arXiv
+# 02 · arXiv
 
-> `services/arxiv.py` · 状态 **TODO** · 依赖: [00 net](../phase-1/00-net.md), [01 ids](../phase-1/01-ids.md)
-> 二期。元数据侧成本极低 (约 3 GB), 全文侧需 AWS requester-pays。
+> `services/arxiv.py` · 状态 **DONE** · 依赖: [00 net](../phase-1/00-net.md), [01 ids](../phase-1/01-ids.md)
+> 三期。元数据侧成本极低 (约 3 GB), 全文侧需 AWS requester-pays。
 
 ## 1. 目标
 
@@ -17,7 +17,7 @@
 
 ### 不做
 
-- **不下载全文** (除非二期明确要; 需 AWS requester-pays 账号)
+- **不下载全文** (除非本期明确要; 需 AWS requester-pays 账号)
 - 不做单篇 API 查询 (`export.arxiv.org/api/query`) —— OAI harvest 已覆盖且更完整
 
 ## 3. 接口草案
@@ -130,11 +130,13 @@ you must link back to arXiv for downloads"*。只有少部分文章是 CC 许可
 
 ## 6. 验收标准
 
-- [ ] `iter_records` 用 resumptionToken 续页, 能跨多页
-- [ ] `deleted=True` 的记录被正确标记 (deletedRecord=persistent)
-- [ ] OAI XML 解析用标准库 (`xml.etree.ElementTree`), 注意命名空间
-- [ ] `BulkFile` 解析 manifest XML, sha1/md5 字段正确
-- [ ] 测试用 OAI XML fixture 与 manifest fixture, 离线
+- [x] `iter_records` 用 resumptionToken 续页, 能跨多页
+- [x] `deleted=True` 的记录被正确标记 (deletedRecord=persistent)
+- [x] OAI XML 解析用标准库 (`xml.etree.ElementTree`), 注意命名空间
+- [x] `BulkFile` 解析 manifest XML, sha1/md5 字段正确
+- [x] 测试用 OAI XML fixture 与 manifest fixture, 离线
+
+**实测覆盖率 100%** (200 语句 / 46 分支, 35 个测试)。
 
 ## 7. 风险与未知
 
@@ -143,10 +145,15 @@ you must link back to arXiv for downloads"*。只有少部分文章是 CC 许可
 OAI-PMH 响应的命名空间有两层 (OAI 信封 + arXiv 元数据)。
 `arXivRaw` 的字段名与 `arXiv` 不同。**需真实响应确认**, 不要照文档猜。
 
+**实现后实测**: `arXiv` 用 `http://arxiv.org/OAI/arXiv/`, `arXivRaw` 用
+`http://arxiv.org/OAI/arXivRaw/` —— 两者**只差 `Raw` 一个词**, 容易写错。
+字段名两边相同 (`id` / `title` / `categories` / `abstract`), 所以解析器按
+「两个命名空间依次试」写, 不按 prefix 分支。
+
 ### 全文要不要下
 
 9.2 TB + requester-pays 流量费 + 许可限制 (不得再分发)。
-**建议二期不下全文**, 只建元数据索引 + 保留 arXiv 回链。
+**建议本期不下全文**, 只建元数据索引 + 保留 arXiv 回链。
 若真要下, 需要单独立项并确认流量成本。
 
 ### Kaggle 镜像
@@ -157,3 +164,28 @@ OAI-PMH 响应的命名空间有两层 (OAI 信封 + arXiv 元数据)。
 ### 旧式 arXiv ID
 
 旧式形如 `math.GT/0309136`。**实现时用真实数据确认是否需要支持。**
+
+**实现后实测**: 实测 `from=2005-09-16&until=2005-09-17` 那一天的 1300 条
+**全是旧式** (`adap-org/9710003` 起)。所以这不是「少数历史遗留」, 而是
+2007 年 4 月以前的全量形态。本模块**原样产出** ``<id>``, 不归一、不筛 ——
+归一由 ``ingest/`` 决定 (注意 ``ids.py`` 的 ``_arxiv`` 目前只认新式, 旧式会
+返回 ``None``)。
+
+### 实现后的实测更正
+
+1. **`resumptionToken` 不能再次 URL 编码** —— 源侧给的值本身已经是
+   percent-encoded 的 `verb=...&skip=N` 串 (实测
+   `verb%3DListRecords%26metadataPrefix%3DarXiv%26from%3D2026-09-22%26set%3Dcs%26skip%3D337`)。
+   再走一次 `urlencode` 会把 `%` 编成 `%25`, 源侧判 `badVerb`。
+2. **续页请求必须同时带 `verb=ListRecords`** —— 只给 `resumptionToken` 也是
+   `badVerb` (与 OAI-PMH 规范的建议不同, 属 arXiv 的实现特点)。两条都实测过。
+3. **`arXivRaw` 的作者是整串文本** (`Mark Goresky (IAS), Robert Kottwitz
+   (University of Chicago)`), 不是嵌套的 `<author>`。拆开就丢机构信息, 所以
+   ``ArxivRecord.authors`` 只在 `arXiv` 前缀下有值, 作者组在 `<authors>` 下而不是
+   直接挂在 `<arXiv>` 下。
+4. **bulk manifest 的根元素没有命名空间** (`<arXivPDF>` / `<arXivSRC>` 是裸标签),
+   与 OAI 那两份命名空间不冲突。
+5. **`arXiv.s3.amazonaws.com` 匿名一律 403** —— 实测带上
+   `x-amz-request-payer: requester` 也没用, 缺的是 AWS 签名。所以
+   `fetch_pdf_manifest` / `fetch_src_manifest` 只在调用方补了凭证后可用,
+   ``parse_bulk_manifest`` 才是不需要网络的纯函数。

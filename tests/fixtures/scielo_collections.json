@@ -1,0 +1,76 @@
+[
+  {
+    "acron": "arg",
+    "acron2": "ar",
+    "code": "arg",
+    "document_count": 68988,
+    "domain": "www.scielo.org.ar",
+    "has_analytics": true,
+    "is_active": true,
+    "journal_count": {
+      "current": 128,
+      "deceased": 58
+    },
+    "name": {
+      "en": "Argentina",
+      "es": "Argentina",
+      "pt": "Argentina"
+    },
+    "network_classification": [
+      "scielonetwork"
+    ],
+    "original_name": "Argentina",
+    "status": "certified",
+    "type": "journals"
+  },
+  {
+    "acron": "chl",
+    "acron2": "cl",
+    "code": "chl",
+    "document_count": 101833,
+    "domain": "www.scielo.cl",
+    "has_analytics": true,
+    "is_active": true,
+    "journal_count": {
+      "current": 139,
+      "deceased": 22,
+      "suspended": 2
+    },
+    "name": {
+      "en": "Chile",
+      "es": "Chile",
+      "pt": "Chile"
+    },
+    "network_classification": [
+      "scielonetwork"
+    ],
+    "original_name": "Chile",
+    "status": "certified",
+    "type": "journals"
+  },
+  {
+    "acron": "col",
+    "acron2": "co",
+    "code": "col",
+    "document_count": 116519,
+    "domain": "www.scielo.org.co",
+    "has_analytics": true,
+    "is_active": true,
+    "journal_count": {
+      "current": 175,
+      "deceased": 1,
+      "suspended": 78
+    },
+    "name": {
+      "en": "Colombia",
+      "es": "Colombia",
+      "pt": "Colômbia"
+    },
+    "network_classification": [
+      "scielonetwork"
+    ],
+    "original_name": "Colombia",
+    "status": "certified",
+    "type": "journals"
+  }
+]

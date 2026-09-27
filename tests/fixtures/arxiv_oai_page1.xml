@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/ http://www.openarchives.org/OAI/2.0/OAI-PMH.xsd">
+    <responseDate>2026-09-26T17:51:55Z</responseDate>
+                <request verb="ListRecords" metadataPrefix="arXiv" from="2026-09-22" set="cs">http://oaipmh.arxiv.org/oai</request>
+
+
+    <ListRecords>
+                    <record>
+                <header>
+        <identifier>oai:arXiv.org:2107.07420</identifier>
+        <datestamp>2026-09-21</datestamp>
+            <setSpec>cs:cs:GT</setSpec>
+            <setSpec>cs:cs:LG</setSpec>
+            <setSpec>math:math:ST</setSpec>
+            <setSpec>stat:stat:TH</setSpec>
+    </header>
+
+            <metadata>
+                        <arXiv xmlns="http://arxiv.org/OAI/arXiv/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://arxiv.org/OAI/arXiv/ https://oaipmh.arxiv.org/OAI/arXiv.xsd">
+        <id>2107.07420</id>
+        <created>2024-10-11</created>
+            <updated>2026-09-21</updated>
+        <authors>
+                <author>
+                    <keyname>Chen</keyname>
+                        <forenames>Yiling</forenames>
+                </author>
+                <author>
+                    <keyname>Yu</keyname>
+                        <forenames>Fang-Yi</forenames>
+                </author>
+        </authors>
+        <title>Optimal Scoring Rule Design under Partial Knowledge</title>
+            <categories>cs.GT cs.LG math.ST stat.TH</categories>
+            <comments>Accepted at WINE&#39;24</comments>
+            <doi>10.1007/978-3-032-08560-3_22</doi>
+            <license>http://creativecommons.org/licenses/by/4.0/</license>
+            <abstract>This paper studies the design of optimal proper scoring rules when the principal has partial knowledge of an agent&#39;s signal distribution. Recent work characterizes the proper scoring rules that maximize the increase of an agent&#39;s payoff when the agent chooses to access a costly signal to refine a posterior belief from her prior prediction, under the assumption that the agent&#39;s signal distribution is fully known to the principal. In our setting, the principal only knows about a set of distributions where the agent&#39;s signal distribution belongs. We formulate the scoring rule design problem as a max-min optimization that maximizes the worst-case increase in payoff across the set of distributions.
+  We propose an efficient algorithm to compute an optimal scoring rule when the set of distributions is finite, and devise a fully polynomial-time approximation scheme that accommodates various infinite sets of distributions. We further remark that widely used scoring rules, such as the quadratic and log rules, as well as previously identified optimal scoring rules under full knowledge, can be far from optimal in our partial knowledge settings.</abstract>
+    </arXiv>
+
+            </metadata>
+        </record>
+<resumptionToken expirationDate='2026-09-27T00:00:00Z'>verb%3DListRecords%26metadataPrefix%3DarXiv%26from%3D2026-09-22%26set%3Dcs%26skip%3D337</resumptionToken>
+</ListRecords>
+</OAI-PMH>

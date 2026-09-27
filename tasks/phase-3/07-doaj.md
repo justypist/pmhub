@@ -1,7 +1,7 @@
-# 18 · DOAJ
+# 07 · DOAJ
 
-> `services/doaj.py` · 状态 **TODO** · 依赖: [00 net](../phase-1/00-net.md)
-> 二期。期刊层面的 OA 判定 + 文章落地页链接。
+> `services/doaj.py` · 状态 **DONE** · 依赖: [00 net](../phase-1/00-net.md)
+> 三期。期刊层面的 OA 判定 + 文章落地页链接。
 
 ## 1. 目标
 
@@ -19,7 +19,7 @@ OAI-PMH、以及期刊 CSV。
 ### 不做
 
 - **不期望它提供全文** —— DOAJ 只给 `link[].type=="fulltext"` 的入口链接
-- 不做 data dump (需邮件申请, 一期二期都不申请)
+- 不做 data dump (需邮件申请, 各期均不申请)
 
 ## 3. 接口草案
 
@@ -114,12 +114,14 @@ ListRecords 每页 **300 条**。
 
 ## 6. 验收标准
 
-- [ ] `page_size > 100` 时被钳制到 100 (或抛 `ValueError`), 不发无效请求
-- [ ] `fulltext_links` 只取 `type == "fulltext"` 的 link
-- [ ] `search_journals` 的 ISSN 字段正确解析 (含连字符形态)
-- [ ] `fetch_journal_csv` 支持断点续传
-- [ ] OAI 每页 300 条, resumptionToken 续页
-- [ ] 测试用 JSON fixture + OAI XML fixture, 离线
+- [x] `page_size > 100` 时被钳制到 100 (或抛 `ValueError`), 不发无效请求
+- [x] `fulltext_links` 只取 `type == "fulltext"` 的 link
+- [x] `search_journals` 的 ISSN 字段正确解析 (含连字符形态)
+- [x] `fetch_journal_csv` 支持断点续传
+- [x] OAI 每页 300 条, resumptionToken 续页
+- [x] 测试用 JSON fixture + OAI XML fixture, 离线
+
+**实测覆盖率 100%** (284 语句 / 94 分支, 56 个测试)。
 
 ## 7. 风险与未知
 
@@ -143,13 +145,41 @@ ListRecords 每页 **300 条**。
 官方: *"access to the dumps is granted on a case-by-case basis"*,
 需邮件说明身份/机构/用途。premium 用户每日生成, 普通用户每月。
 
-**一期二期都不申请** —— API + OAI + CSV 已够用。
+**各期均不申请** —— API + OAI + CSV 已够用。
 
 ### `oai_dc` vs `oai_doaj` 的字段差异
 
 `oai_doaj` 字段更细但**需确认其 coverage 是否完整** (是否所有记录都用这个 prefix 提供)。
 实现时用真实响应确认。
 
+**实现后实测**: 两者都能用。`oai_dc` 外面还套一层
+`oai_dc:dc` (命名空间是 `http://www.openarchives.org/OAI/2.0/oai_dc/`,
+**不是** `purl.org` 那套 DC 命名空间) —— 只按 DC 的 `purl.org` 找会全部落空。
+真正的字段 (`dc:title` 等) 才在 `http://purl.org/dc/elements/1.1/` 下。
+`oai_doaj` 没有这层包装。
+
 ### 与 PMC / EPMC 的重叠
 
 DOAJ 收录的期刊多数也在 PMC。**价值在于补充「不在 PMC 的纯 OA 期刊」**。
+
+### 实现后的实测更正
+
+1. **API 有 1000 条的硬上限** —— `page=11&pageSize=100` 与 `page=100`
+   都返回 HTTP 400 `You cannot access results beyond 1000 records via this API.`。
+   所以 `search_articles` / `search_journals` **翻不到全量**; 要全量文章元数据
+   必须走 OAI-PMH (`completeListSize` 实测 16,204,946)。
+   本模块的 `iter_*` 到 `page > 10` 就停, 不发注定 400 的请求。
+2. **`pageSize` 是静默钳制** —— 请求 100/500/1000 都只回 100 条且不报错。
+   `page_size > 100` 时本模块自己钳制, 不抛错 (与验收标准的第一条一致)。
+3. **期刊 CSV 是 302 到 S3 预签名 URL**, 实测
+   `X-Amz-Expires=3600` —— **一小时后过期**。断点续传仍可用, 但每次重试会拿到
+   新 URL。它没有 1000 条上限, 是拿全量期刊 (23,544 种) 的**唯一**途径。
+4. **`/search/articles` 与 `/search/journals` 的字段布局不同** ——
+   期刊把 ISSN 放在 `bibjson.pissn` / `bibjson.eissn`, 文章放在
+   `bibjson.identifier[]` (`type` 为 `pissn` / `eissn` / `doi`)。
+5. **文章没有完整日期** —— 源侧只给 `year` / `month` 两个字符串字段,
+   本模块拼成 `YYYY-MM`; 缺 month 时只给 year。
+6. **`fulltext_links` 实测可能是 https 的出版商链接** (本样本里那条 OAI 记录
+   指向 `https://www.jmir.org/...`, 不是文档里那个 europepmc 例子), 但仍然
+   只是**入口链接** —— 不要当稳定直链。
+7. **`abstract` 里带 HTML 标签** (`<p>` 等), 本模块剥掉。

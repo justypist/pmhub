@@ -1,0 +1,3 @@
+{
+  "message": "Azure search failed with status code: 503. Error context: message=Failed to execute request because the request rate has caused your service to exceed the limits of its provisioned capacity. Reduce the rate of requests."
+}

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/ http://www.openarchives.org/OAI/2.0/OAI-PMH.xsd">
+    <responseDate>2026-09-08T11:12:19Z</responseDate>
+            <request verb="ListSets">http://oaipmh.arxiv.org/oai</request>
+
+
+    <ListSets>
+                <set>
+        <setSpec>physics</setSpec>
+        <setName>Physics</setName>
+    </set>
+<set>
+        <setSpec>math</setSpec>
+        <setName>Mathematics</setName>
+    </set>
+<set>
+        <setSpec>q-bio</setSpec>
+        <setName>Quantitative Biology</setName>
+    </set>
+</ListSets>
+</OAI-PMH>

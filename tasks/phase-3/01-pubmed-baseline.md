@@ -1,7 +1,7 @@
 # 01 · PubMed baseline 与 updatefiles
 
-> `services/pubmed.py` · 状态 **TODO** · 依赖: [00 net](../phase-1/00-net.md)
-> 三期, **低优先级**。72 GB 换 ID 映射, 而 EPMC 那份 342 MB 已覆盖。
+> `services/pubmed.py` · 状态 **N/A (已评估, 不实施)** · 依赖: [00 net](../phase-1/00-net.md)
+> 三期, **不实施**。72 GB 换 ID 映射, 而 EPMC 那份 342 MB 已覆盖。见 §7。
 
 ## 1. 目标
 

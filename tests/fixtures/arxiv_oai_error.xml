@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/">
+  <responseDate>2026-09-26T17:53:08Z</responseDate>
+  <request verb="ListRecords">http://oaipmh.arxiv.org/oai</request>
+  <error code="cannotDisseminateFormat">The metadata format identified by the value given for the metadataPrefix argument is not supported by the item or by the repository. Reason: Did not recognize requested format</error>
+</OAI-PMH>

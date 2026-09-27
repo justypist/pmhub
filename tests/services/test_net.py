@@ -30,6 +30,7 @@ from pmhub.services.net import (
     TransientError,
     _DailyBudget,
     _parse_http_date,
+    _SlidingWindow,
     _TokenBucket,
 )
 
@@ -124,6 +125,17 @@ class TestEndpoints:
         """burst 必须为正."""
         with pytest.raises(ValueError, match="burst"):
             Endpoint("x", "https://a", max_in_flight=1, burst=0)
+
+    def test_rejects_rate_and_window_together(self) -> None:
+        """rate 与 window 互斥 —— 一个是令牌桶, 一个是滑动窗口."""
+        with pytest.raises(ValueError, match="mutually exclusive"):
+            Endpoint("x", "https://a", max_in_flight=1, rate=1.0, window=(5, 10.0))
+
+    @pytest.mark.parametrize(("limit", "seconds"), [(0, 1.0), (-1, 1.0), (1, 0.0), (1, -1.0)])
+    def test_rejects_bad_window(self, limit: int, seconds: float) -> None:
+        """窗口参数必须为正."""
+        with pytest.raises(ValueError, match="window must be"):
+            Endpoint("x", "https://a", max_in_flight=1, window=(limit, seconds))
 
     def test_client_rejects_mismatched_key(self, local_server: LocalServer) -> None:
         """端点的 key 与 name 不一致时报错."""
@@ -360,6 +372,63 @@ class TestRateLimit:
 
         assert bucket.acquire(fake_sleep) == 0.0
         assert bucket.acquire(fake_sleep) == pytest.approx(0.5)
+
+
+class TestSlidingWindow:
+    """滑动窗口限速 (CORE 的 10 次 / 10 分钟)."""
+
+    def _clock(self) -> tuple[Callable[[], float], Callable[[float], None], list[float]]:
+        now = [0.0]
+        waited: list[float] = []
+
+        def sleep(seconds: float) -> None:
+            waited.append(seconds)
+            now[0] += seconds
+
+        return (lambda: now[0], sleep, waited)
+
+    def test_first_limit_requests_are_free(self) -> None:
+        """窗口内的前 limit 次立即放行."""
+        clock, sleep, _ = self._clock()
+        window = _SlidingWindow(limit=3, seconds=600.0, clock=clock)
+        assert [window.acquire(sleep) for _ in range(3)] == [0.0, 0.0, 0.0]
+
+    def test_blocks_until_the_oldest_hit_expires(self) -> None:
+        """第 limit+1 次要等到最早那次出窗口."""
+        clock, sleep, waited = self._clock()
+        window = _SlidingWindow(limit=2, seconds=10.0, clock=clock)
+        window.acquire(sleep)
+        clock_value = clock()
+        window.acquire(sleep)
+        assert clock() == clock_value  # 次次不等待
+        assert window.acquire(sleep) == pytest.approx(10.0)
+        assert waited == [pytest.approx(10.0)]
+
+    def test_hits_expire_so_the_window_reopens(self) -> None:
+        """窗口滑过之后又能放行."""
+        now = [0.0]
+        window = _SlidingWindow(limit=1, seconds=5.0, clock=lambda: now[0])
+        assert window.acquire(lambda _s: None) == 0.0
+        now[0] = 5.5
+        assert window.acquire(lambda _s: None) == 0.0
+
+    def test_client_paces_windowed_endpoint(
+        self, routes: Routes, local_server: LocalServer
+    ) -> None:
+        """端点配了 window 时客户端会等 —— 用假时钟验证等待量."""
+        routes.add("/w", OK_BODY)
+        now = [0.0]
+        calls: list[float] = []
+
+        def sleep(seconds: float) -> None:
+            calls.append(seconds)
+            now[0] += seconds
+
+        ep = Endpoint("local", local_server.base_url, max_in_flight=1, window=(2, 10.0))
+        client = HttpClient({"local": ep}, clock=lambda: now[0], sleep=sleep)
+        for _ in range(3):
+            client.get_bytes(local_server.url("/w"), endpoint="local")
+        assert calls == [pytest.approx(10.0)]
 
 
 class TestDailyBudget:

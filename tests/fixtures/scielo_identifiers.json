@@ -1,0 +1,27 @@
+{
+  "meta": {
+    "limit": 3,
+    "offset": 560000,
+    "total": 564934
+  },
+  "objects": [
+    {
+      "code": "S1983-71512026000101004",
+      "collection": "scl",
+      "doi": "10.14210/TVA.V28.20950",
+      "processing_date": "2026-07-23"
+    },
+    {
+      "code": "S2237-60892026000102201",
+      "collection": "scl",
+      "doi": "10.47626/2237-6089-2024-0924",
+      "processing_date": "2026-07-23"
+    },
+    {
+      "code": "S1677-32252026000100642",
+      "collection": "scl",
+      "doi": "10.20396/BJOS.V25I00.8681872",
+      "processing_date": "2026-07-23"
+    }
+  ]
+}

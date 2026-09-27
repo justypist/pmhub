@@ -1,0 +1,30 @@
+{
+  "records": [
+    {
+      "doi": "10.1093/sysbio/syaf054",
+      "pmcid": "PMC12805672",
+      "pmid": 40795361,
+      "requested-id": "40795361"
+    },
+    {
+      "errmsg": "Identifier not found in PMC",
+      "pmid": 99999999999,
+      "requested-id": "99999999999",
+      "status": "error"
+    }
+  ],
+  "request": {
+    "echo": "",
+    "format": "json",
+    "ids": [
+      "40795361",
+      "99999999999"
+    ],
+    "idtype": "pmid",
+    "showaiid": "no",
+    "versions": "no",
+    "warnings": []
+  },
+  "response-date": "2026-09-26 13:49:22",
+  "status": "ok"
+}

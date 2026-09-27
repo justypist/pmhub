@@ -1,0 +1,18 @@
+{
+  "esearchresult": {
+    "count": "6776",
+    "idlist": [
+      "13596047",
+      "13596689",
+      "13596686"
+    ],
+    "querytranslation": "2026/09/22:2026/09/23[PMC Live Date]",
+    "retmax": "3",
+    "retstart": "0",
+    "translationset": []
+  },
+  "header": {
+    "type": "esearch",
+    "version": "0.3"
+  }
+}

@@ -1,0 +1,27 @@
+<?xml version='1.0' standalone='yes'?>
+<arXivPDF>
+  <file>
+    <content_md5sum>1852974c8570cdafd91522ee93719ee5</content_md5sum>
+    <filename>pdf/arXiv_pdf_0001_001.tar</filename>
+    <first_item>astro-ph0001001</first_item>
+    <last_item>hep-th0001208</last_item>
+    <md5sum>4b5eeb603fd68bb05b9dd3341e9067fb</md5sum>
+    <num_items>1751</num_items>
+    <seq_num>1</seq_num>
+    <size>526080000</size>
+    <timestamp>2009-12-23 14:41:24</timestamp>
+    <yymm>0001</yymm>
+  </file>
+  <file>
+    <content_md5sum>650da80f3bcd1f4cd3d994b572ecdbb9</content_md5sum>
+    <filename>pdf/arXiv_pdf_0001_002.tar</filename>
+    <first_item>hep-th0001209</first_item>
+    <last_item>quant-ph0001119</last_item>
+    <md5sum>eedc2d7c09cf11fda188d8600c966104</md5sum>
+    <num_items>565</num_items>
+    <seq_num>2</seq_num>
+    <size>139560960</size>
+    <timestamp>2009-12-23 14:42:52</timestamp>
+    <yymm>0001</yymm>
+  </file>
+</arXivPDF>

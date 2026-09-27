@@ -1,0 +1,7 @@
+{
+  "code": 400,
+  "error": "Bad Request",
+  "message": "Unknown parameter: doi; valid parameters are: [cursor, pageSize, pid, type, search, page]",
+  "path": "/graph/v1/researchProducts?doi=1",
+  "timestamp": "2026-09-26T18:19:38.580+00:00"
+}

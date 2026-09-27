@@ -1,7 +1,7 @@
-# 16 · OpenAIRE
+# 05 · OpenAIRE
 
-> `services/openaire.py` · 状态 **TODO** · 依赖: [00 net](../phase-1/00-net.md), [01 ids](../phase-1/01-ids.md)
-> 二期。**CC BY 4.0 全量 dump** —— 许可最干净的聚合器。
+> `services/openaire.py` · 状态 **DONE** · 依赖: [00 net](../phase-1/00-net.md), [01 ids](../phase-1/01-ids.md)
+> 三期。**CC BY 4.0 全量 dump** —— 许可最干净的聚合器。
 
 ## 1. 目标
 
@@ -76,11 +76,13 @@ def get_by_doi(http: HttpClient, doi: str) -> ResearchProduct | None:
 
 ## 6. 验收标准
 
-- [ ] tar 内的 gz 流式解压, **不把整个 tar 展开到磁盘**
-- [ ] 逐行解析 JSONL, 内存不随文件增长
-- [ ] `fulltext_urls` 解析出多个 URL
-- [ ] 全量 dump 的总容量**实测确认** (文档未给精确数字)
-- [ ] 测试用 JSONL fixture (打包成小 tar.gz), 离线
+- [x] tar 内的 gz 流式解压, **不把整个 tar 展开到磁盘**
+- [x] 逐行解析 JSONL, 内存不随文件增长
+- [x] `fulltext_urls` 解析出多个 URL
+- [x] 全量 dump 的总容量**实测确认** (文档未给精确数字)
+- [x] 测试用 JSONL fixture (打包成小 tar), 离线
+
+**实测覆盖率 100%** (219 语句 / 64 分支, 49 个测试)。
 
 ## 7. 风险与未知
 
@@ -89,11 +91,23 @@ def get_by_doi(http: HttpClient, doi: str) -> ResearchProduct | None:
 文档只给了「分文件 ≤10 GB」, **没有给总计**。
 → 实现前先探测 Zenodo 上的文件列表与总大小, 再决定是否全量拉。
 
+**实现后实测**: `https://zenodo.org/api/records/3516917` 现在 302 到
+记录 id **20428976** (版本 11.1.1), files API 给出 **67 个文件**;
+`publication_1..9.tar` 每个约 10.7 GB, 前 20 个大文件合计已 155 GB,
+**全量约 1.1 TB**。许可仍是 CC BY 4.0。按 `/` 盘剩 808G 算,
+**全量拉不下**, 只能挑 `publication_*.tar` 的子集。
+
 ### dump 与 API 的字段差异
 
 Zenodo dump 的 JSON 结构可能与 Graph API 的响应结构**不同**
 (类似 OpenAlex 的 jsonl vs API)。
 → 实现时分别确认, 不要假设一致。
+
+**实现后实测**: **两边结构一致** —— 取 dump 的 `publication_3.tar` 第 512 字节
+起的第一个成员解压后, 顶层的 key 集合与 Graph API 响应完全相同
+(`authors` / `bestAccessRight` / `container` / `instances` / `pids` /
+`originalIds` / `lastUpdateTimeStamp` ...)。所以本模块两边共用一个
+:func:`parse_research_product`。
 
 ### 与 CORE / BASE 的重叠
 
@@ -106,3 +120,28 @@ CORE 的优势是自托管 5700 万 PDF, BASE 的优势是覆盖最广 (4 亿+) 
 
 Zenodo 数据集是**版本化发布**。是否有增量机制 (类似 OpenAlex 的 `updated_date` 分区)?
 **未确认**。若只有全量快照, 每次更新都要重下, 成本较高。
+
+**实现后实测**: **没有增量分区**, 只有版本化全量快照。记录里有
+`lastUpdateTimeStamp` 与 `dateOfCollection` (可作本地水位线), 但每次仍要重下
+1.1 TB。所以它只适合一次性建库。
+
+### 实现后的实测更正
+
+1. **Graph API 的参数是 `pid`, 不是 `doi`** —— 传 `?doi=...` 会得到
+   HTTP 400 `{"message":"Unknown parameter: doi; valid parameters are: [...]"}`。
+   `?pid=doi:10.1038/nature12373` 精确命中 1 条。分页参数是 `page` /
+   `pageSize` (不是任务文档草案里的 `size`)。
+2. **老 REST 接口 (`/search/publications`) 在本环境超时** —— 超 30 秒零字节。
+   所以**不实现** (草案里的 `get_by_doi` 改走 Graph API 的 `pid`)。
+3. **没命中时是 `numFound: 0` + 空数组 + HTTP 200**, 不是 404。
+4. **每个 dump 文件是未压缩的 tar**, 实测 `Content-Type: application/x-tar`;
+   内部的 `publication/part-*.json.gz` 才压缩。所以读法是
+   `tarfile.open(mode="r|")` 流式遍历, **不能 `r:gz`**。
+5. **`pids` 与 `instances[].pids` 会重复** —— `10.1038/nature12373` 顶层
+   `pids` 已有 doi/pmid/pmc, 三条 instance 的 `pids` 又各给一遍。
+   本模块合并后去重。
+6. **`openAccessColor` 可能为 `null`** —— 实测 `bestAccessRight` 为 `EMBARGO`
+   的记录没有 OA 颜色。这两者是独立字段, 不要互相推导。
+7. **`isGreen` 为 true 不等于「有可下副本」** —— 实测该记录 `isGreen: true`
+   且有一条 Harvard DASH 的 PDF 链接, 但这只是本样本的巧合;
+   `fulltext_urls` 才是权威。

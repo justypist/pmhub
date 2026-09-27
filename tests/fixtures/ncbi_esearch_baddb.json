@@ -1,0 +1,9 @@
+{
+  "esearchresult": {
+    "ERROR": "Invalid db name specified: nosuchdb"
+  },
+  "header": {
+    "type": "esearch",
+    "version": "0.3"
+  }
+}

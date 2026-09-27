@@ -1,0 +1,61 @@
+{
+  "limit": 2,
+  "offset": 0,
+  "results": [
+    {
+      "acceptedDate": "",
+      "arxivId": null,
+      "authors": [
+        {
+          "name": "Franceschini, Fiorenzo"
+        }
+      ],
+      "citationCount": 0,
+      "contributors": [],
+      "documentType": null,
+      "doi": "10.1080/1352816031000075035",
+      "downloadUrl": "https://core.ac.uk/download/234834911.pdf",
+      "fullText": "Not available for public API users.",
+      "id": 4789451,
+      "identifiers": [],
+      "journals": [],
+      "language": {
+        "code": "en",
+        "name": "English"
+      },
+      "links": [],
+      "magId": null,
+      "oaiIds": [],
+      "publisher": "Taylor and Francis",
+      "pubmedId": null,
+      "references": [],
+      "sourceFulltextUrls": [
+        "https://core.ac.uk/download/234834911.pdf"
+      ],
+      "title": "Composition laws for learning curves of industrial manufacturing processes",
+      "yearPublished": 2003
+    },
+    {
+      "acceptedDate": "",
+      "arxivId": null,
+      "authors": [],
+      "citationCount": 0,
+      "doi": "10.48550/arxiv.2012.04084",
+      "downloadUrl": "",
+      "fullText": "Not available for public API users.",
+      "id": 152039601,
+      "identifiers": [],
+      "journals": [],
+      "language": null,
+      "links": [],
+      "publisher": "arXiv",
+      "pubmedId": null,
+      "references": [],
+      "sourceFulltextUrls": [],
+      "title": "Preprint: Machine-learning arithmetic curves",
+      "yearPublished": 2020
+    }
+  ],
+  "searchId": "x",
+  "totalHits": 2
+}

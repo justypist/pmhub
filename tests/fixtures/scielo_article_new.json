@@ -1,0 +1,6086 @@
+{
+  "applicable": "True",
+  "article": {
+    "code": "S1983-71512026000101004",
+    "collection": "scl",
+    "processing_date": "2026-07-23",
+    "v10": [
+      {
+        "1": "aff1",
+        "_": "",
+        "k": "0009-0006-8869-2962",
+        "n": "Karem Maria",
+        "r": "ND",
+        "s": "Fernandes"
+      },
+      {
+        "1": "aff1",
+        "_": "",
+        "k": "0000-0003-2042-783X",
+        "n": "Raquel Faria",
+        "r": "ND",
+        "s": "Scalco"
+      }
+    ],
+    "v100": [
+      {
+        "_": "Turismo: Visão e Ação"
+      }
+    ],
+    "v112": [
+      {
+        "_": "20250415"
+      }
+    ],
+    "v12": [
+      {
+        "_": "ACESSIBILIDADE PARA PESSOAS COM MOBILIDADE REDUZIDA EM ATRATIVOS TURÍSTICOS DE DIAMANTINA: UM ESTUDO COMPARATIVO DOS ANOS DE 2013 E 2024",
+        "l": "pt"
+      },
+      {
+        "_": "ACCESSIBILITY FOR PEOPLE WITH REDUCED MOBILITY IN TOURIST ATTRACTIONS OF DIAMANTINA: A COMPARATIVE STUDY OF THE YEARS 2013 AND 2024",
+        "l": "en"
+      }
+    ],
+    "v30": [
+      {
+        "_": "Tur., Visão e Ação"
+      }
+    ],
+    "v31": [
+      {
+        "_": "28"
+      }
+    ],
+    "v337": [
+      {
+        "_": "",
+        "d": "10.14210/tva.v28.20950",
+        "l": "pt"
+      }
+    ],
+    "v35": [
+      {
+        "_": "1983-7151"
+      }
+    ],
+    "v65": [
+      {
+        "_": "20260000"
+      }
+    ],
+    "v83": [
+      {
+        "_": "",
+        "a": "Resumo: Objetivo: Analisar comparativamente as condições de acessibilidade arquitetônica para pessoas com mobilidade red",
+        "l": "pt"
+      },
+      {
+        "_": "",
+        "a": "Abstract: Porpouse: To comparatively analyze the architectural accessibility conditions for people with reduced mobility in the main tourist attractions of the colonial center of Diamantina, contrasting the scenarios of 2013 and 2024 in light of current legislation and technical standards. Design/methodology/approach: A qualitative, descriptive, and comparative approach was adopted, comprising the following methodological steps: bibliographic and documentary research; systematized observation through an observation guide based on the legal and normative framework on the subject; and comparative analysis of accessibility in the selected attractions. Findings: Over the 11-year period, there was little expansion in accessibility requirements in the analyzed attractions, with only minor renovations and partial differences observed. The main architectural barriers identified in 2013 still persist, hindering the full guarantee of fundamental rights for all citizens. The main barriers found include: non-slip flooring deficiencies, irregular sidewalks, absence of handrails, elevators or ramps, and lack of adapted restrooms. Research limitations/implications: Studies on tourism and accessibility in Diamantina are still quite scarce, revealing a knowledge gap that is partially addressed by this research. However, there is a need for broader and more in-depth studies that consider all links in the tourism accessibility chain, as well as the relationship between heritage preservation and accessibility, in order to fully understand the issue in its complexity. Practical implications: The research highlights the urgent need to develop actions and public policies aimed at eliminating barriers and implementing universal design in tourist attractions, as well as the need for joint efforts among public authorities, the private sector, and the community to promote inclusion and attract both tourists and residents to enjoy the city&#8217;s attractions safely and autonomously. Originality/value: This study contributes to improving tourism accessibility in Diamantina by providing data to support demands and municipal public policies on accessibility and inclusion for both the target population and public and private institutions.",
+        "l": "en"
+      },
+      {
+        "_": "",
+        "a": "Resumen: Objetivo: Analizar comparativamente las condiciones de accesibilidad arquitectónica para personas con movilidad reducida en los principales atractivos turísticos del centro colonial de Diamantina, contrastando los escenarios de 2013 y 2024, a la luz de la legislación y de las normas técnicas vigentes. Diseño/metodología/enfoque: Se adoptó un enfoque cualitativo, descriptivo y comparativo, desarrollándose las siguientes etapas metodológicas: investigación bibliográfica y documental; observación sistematizada mediante una guía de observación basada en el marco legal y normativo sobre el tema; y análisis comparativo de la accesibilidad en los atractivos seleccionados. Hallazgos: Se observó que, en el período de 11 años, hubo poca ampliación en los requisitos de accesibilidad en los atractivos analizados, registrándose pequeñas reformas y diferencias parciales en los mismos. Las principales barreras arquitectónicas identificadas en 2013 aún permanecen, perjudicando la plena garantía de los derechos fundamentales de todos los ciudadanos. Las principales barreras encontradas fueron: pavimentos sin propiedades antideslizantes, aceras irregulares, ausencia de pasamanos, ascensores o rampas, y falta de baños adaptados. Limitaciones/implicaciones de la investigación: Las investigaciones en el área de turismo y accesibilidad en Diamantina aún son bastante escasas, lo que evidencia una laguna de conocimiento parcialmente cubierta por el presente estudio. No obstante, se destaca la necesidad de estudios más amplios y profundos que consideren todos los eslabones de la cadena de accesibilidad en el turismo y las relaciones entre la protección del patrimonio y la accesibilidad, para comprender plenamente la cuestión en toda su complejidad. Implicaciones prácticas: La investigación señala la urgente necesidad de desarrollar acciones y políticas públicas para eliminar barreras y aplicar el diseño universal en los atractivos turísticos, así como la necesidad de acciones conjuntas entre organismos públicos, el sector privado y la comunidad, con el fin de promover la inclusión y atraer tanto a turistas como a residentes para disfrutar de los atractivos turísticos de la ciudad con seguridad y autonomía. Originalidad/valor: La investigación contribuye a la mejora de la accesibilidad turística en Diamantina, proporcionando datos que apoyen demandas y políticas públicas municipales de accesibilidad e inclusión, tanto para el público analizado como para las instituciones públicas y privadas.",
+        "l": "es"
+      }
+    ],
+    "v85": [
+      {
+        "_": "",
+        "k": "Turismo Acessível",
+        "l": "pt"
+      },
+      {
+        "_": "",
+        "k": "Inclusão",
+        "l": "pt"
+      }
+    ],
+    "v880": [
+      {
+        "_": "S1983-71512026000101004"
+      }
+    ],
+    "v91": [
+      {
+        "_": "20260723"
+      }
+    ]
+  },
+  "citations": [
+    {
+      "code": "S1983-7151202600010100400001",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v17": [
+        {
+          "_": "ABNT"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Norma brasileira n. 9050 - acessibilidade a edificações, mobiliário, espaços e equipamentos urbanos"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v37": [
+        {
+          "_": "https://www.prefeitura.sp.gov.br/cidade/secretarias/upload/nbr_%2009050_acessibilidade%20-%202004%20-%20acessibilidade_a_edificacoes_mobiliario_1259175853.pdf"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2004"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20040000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "5"
+        }
+      ],
+      "v701": [
+        {
+          "_": "1"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "legal-doc"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400001"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400002",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v17": [
+        {
+          "_": "ABNT"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Norma brasileira n. 9050 - acessibilidade a edificações, mobiliário, espaços e equipamentos urbanos"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v37": [
+        {
+          "_": "https://acessibilidade.unb.br/images/PDF/NORMA_NBR-9050.pdf"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2015"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20150000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "6"
+        }
+      ],
+      "v701": [
+        {
+          "_": "2"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "legal-doc"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400002"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400003",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v17": [
+        {
+          "_": "ABNT"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Norma brasileira n. 9050 - acessibilidade a edificações, mobiliário, espaços e equipamentos urbanos"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v37": [
+        {
+          "_": "https://www.prefeitura.sp.gov.br/cidade/secretarias/upload/NBR9050_20(1).pdf"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2020"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20200000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "7"
+        }
+      ],
+      "v701": [
+        {
+          "_": "3"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "legal-doc"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400003"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400004",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v10": [
+        {
+          "_": "",
+          "n": "V. J. R.",
+          "r": "ND",
+          "s": "Alves"
+        },
+        {
+          "_": "",
+          "n": "U. C. S.",
+          "r": "ND",
+          "s": "Borges"
+        }
+      ],
+      "v12": [
+        {
+          "_": "Periferização urbana e negligência ao patrimônio territorial de Diamantina (MG)"
+        }
+      ],
+      "v14": [
+        {
+          "_": "86-99"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v30": [
+        {
+          "_": "Cenário"
+        }
+      ],
+      "v31": [
+        {
+          "_": "6"
+        }
+      ],
+      "v32": [
+        {
+          "_": "10"
+        }
+      ],
+      "v37": [
+        {
+          "_": "https://periodicos.unb.br/index.php/revistacenario/article/view/18909"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v514": [
+        {
+          "_": "",
+          "f": "86",
+          "l": "99"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2018"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20180000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "8"
+        }
+      ],
+      "v701": [
+        {
+          "_": "4"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "journal"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400004"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400005",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v16": [
+        {
+          "_": "",
+          "n": "E. P.",
+          "r": "ND",
+          "s": "Alves"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Por uma caracterização do turismo em Diamantina: estratégias possíveis de interpretação do patrimônio"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v37": [
+        {
+          "_": "https://repositorio.ufmg.br/bitstream/1843/AMFE9KBQF5/1/dissertaofinal.pdf"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v61": [
+        {
+          "_": "Dissertação"
+        }
+      ],
+      "v62": [
+        {
+          "_": "Programa de Mestrado em Ambiente Construído e Patrimônio Sustentável, Universidade Federal de Minas Gerais"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2011"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20110000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "9"
+        }
+      ],
+      "v701": [
+        {
+          "_": "5"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "thesis"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400005"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400006",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v16": [
+        {
+          "_": "",
+          "n": "H. R.",
+          "r": "ND",
+          "s": "Araújo"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Perfil da demanda turística real de Diamantina e região: características de viagem, motivações, percepções e expectativas (PDTD)"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v62": [
+        {
+          "_": "Curso de Turismo. Faculdade Interdisciplinas em Humanidades. Universidade Federal dos Vales do Jequitinhonha e Mucuri"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2020"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20200000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "10"
+        }
+      ],
+      "v701": [
+        {
+          "_": "6"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "report"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400006"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400007",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v17": [
+        {
+          "_": "Brasil"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Decreto-Lei n. 25, de 30 de novembro de 1937"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v37": [
+        {
+          "_": "https://www2.camara.leg.br/legin/fed/declei/1930-1939/decreto-lei-25-30-novembro-1937-351814-publicacaooriginal-1-pe.html"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v61": [
+        {
+          "_": "Organiza a proteção do patrimônio histórico e artístico nacional"
+        }
+      ],
+      "v64": [
+        {
+          "_": "1937"
+        }
+      ],
+      "v65": [
+        {
+          "_": "19370000"
+        }
+      ],
+      "v66": [
+        {
+          "_": "Rio de Janeiro"
+        }
+      ],
+      "v700": [
+        {
+          "_": "11"
+        }
+      ],
+      "v701": [
+        {
+          "_": "7"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "legal-doc"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400007"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400008",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v17": [
+        {
+          "_": "Brasil"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Constituição da República Federativa do Brasil"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v37": [
+        {
+          "_": "http://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v64": [
+        {
+          "_": "1988"
+        }
+      ],
+      "v65": [
+        {
+          "_": "19880000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "12"
+        }
+      ],
+      "v701": [
+        {
+          "_": "8"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "legal-doc"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400008"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400009",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v17": [
+        {
+          "_": "Brasil"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Decreto n. 6.949, de 25 de agosto de 2009"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v37": [
+        {
+          "_": "https://www.planalto.gov.br/ccivil_03/_ato2007-2010/2009/decreto/d6949.htm"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v61": [
+        {
+          "_": "Promulga a Convenção Internacional sobre os Direitos das Pessoas com Deficiência e seu Protocolo Facultativo, assinados em Nova York, em 30 de março de 2007"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2009"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20090000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "13"
+        }
+      ],
+      "v701": [
+        {
+          "_": "9"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "legal-doc"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400009"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400010",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v17": [
+        {
+          "_": "Brasil"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Lei n. 10.098, de 19 de dezembro de 2000"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v37": [
+        {
+          "_": "https://www.planalto.gov.br/ccivil_03/leis/l10098.htm"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v61": [
+        {
+          "_": "Estabelece normas gerais e critérios básicos para a promoção da acessibilidade das pessoas portadoras de deficiência ou com mobilidade reduzida, e dá outras providências"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2000"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20000000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "14"
+        }
+      ],
+      "v701": [
+        {
+          "_": "10"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "legal-doc"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400010"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400011",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v17": [
+        {
+          "_": "Brasil"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Lei n. 13.146, de 6 de julho de 2015"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v37": [
+        {
+          "_": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13146.htm"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v61": [
+        {
+          "_": "Institui a Lei Brasileira de Inclusão da Pessoa com Deficiência (Estatuto da Pessoa com Deficiência)"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2015"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20150000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "15"
+        }
+      ],
+      "v701": [
+        {
+          "_": "11"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "legal-doc"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400011"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400012",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v17": [
+        {
+          "_": "Brasil"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Cartilha Turismo Acessível: Mapeamento e planejamento - acessibilidade em destinos turísticos"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v37": [
+        {
+          "_": "https://qualifica.turismo.gov.br/mod/resource/view.php?id=1143"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2023"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20230000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "16"
+        }
+      ],
+      "v701": [
+        {
+          "_": "12"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "other"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400012"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400013",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v16": [
+        {
+          "_": "",
+          "n": "C. M.",
+          "r": "ND",
+          "s": "Castro"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Estrutura e apresentação de publicações científicas"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v62": [
+        {
+          "_": "McGraw-Hill"
+        }
+      ],
+      "v64": [
+        {
+          "_": "1976"
+        }
+      ],
+      "v65": [
+        {
+          "_": "19760000"
+        }
+      ],
+      "v66": [
+        {
+          "_": "São Paulo"
+        }
+      ],
+      "v700": [
+        {
+          "_": "17"
+        }
+      ],
+      "v701": [
+        {
+          "_": "13"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "book"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400013"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400014",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v17": [
+        {
+          "_": "Center of Excellence in Universal Design"
+        }
+      ],
+      "v18": [
+        {
+          "_": "The 7 principles"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v37": [
+        {
+          "_": "https://universaldesign.ie/about-universal-design/the-7-principles"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2026"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "18"
+        }
+      ],
+      "v701": [
+        {
+          "_": "14"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "webpage"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400014"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400015",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v10": [
+        {
+          "_": "",
+          "n": "R. F. D.",
+          "r": "ND",
+          "s": "Coelho"
+        },
+        {
+          "_": "",
+          "n": "G. F. D. C.",
+          "r": "ND",
+          "s": "Varajão"
+        },
+        {
+          "_": "",
+          "n": "R. S. M.",
+          "r": "ND",
+          "s": "Soares"
+        }
+      ],
+      "v12": [
+        {
+          "_": "Acessibilidade em meios de hospedagem para surdos e deficientes visual e auditivo: uma análise da oferta de Diamantina-MG"
+        }
+      ],
+      "v14": [
+        {
+          "_": "20-38"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v30": [
+        {
+          "_": "REVISPATTTUR"
+        }
+      ],
+      "v31": [
+        {
+          "_": "1"
+        }
+      ],
+      "v32": [
+        {
+          "_": "1"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v514": [
+        {
+          "_": "",
+          "f": "20",
+          "l": "38"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2023"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20230000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "19"
+        }
+      ],
+      "v701": [
+        {
+          "_": "15"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "journal"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400015"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400016",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v16": [
+        {
+          "_": "",
+          "n": "S.",
+          "r": "ND",
+          "s": "Darcy"
+        },
+        {
+          "_": "",
+          "n": "D.",
+          "r": "ND",
+          "s": "Buhalis"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Accessible tourism: concepts and issues"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v62": [
+        {
+          "_": "Channel View Publications"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2011"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20110000"
+        }
+      ],
+      "v66": [
+        {
+          "_": "Bristol"
+        }
+      ],
+      "v700": [
+        {
+          "_": "20"
+        }
+      ],
+      "v701": [
+        {
+          "_": "16"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "book"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400016"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400017",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v16": [
+        {
+          "_": "",
+          "n": "K. M.",
+          "r": "ND",
+          "s": "Fernandes"
+        }
+      ],
+      "v18": [
+        {
+          "_": "cessibilidade para pessoas com mobilidade reduzida em atrativos turísticos de diamantina: um estudo comparativo dos anos de 2013 e 2024"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v61": [
+        {
+          "_": "Bacharelado em Turismo"
+        }
+      ],
+      "v62": [
+        {
+          "_": "Faculdade Interdisciplinar em Humanidades, Universidade Federal dos Vales do Jequitinhonha e Mucuri"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2024"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20240000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "21"
+        }
+      ],
+      "v701": [
+        {
+          "_": "17"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "thesis"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400017"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400018",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v10": [
+        {
+          "_": "",
+          "n": "M. C.",
+          "r": "ND",
+          "s": "Ferst"
+        },
+        {
+          "_": "",
+          "n": "J. I. S.",
+          "r": "ND",
+          "s": "Souza"
+        },
+        {
+          "_": "",
+          "n": "H. R. M.",
+          "r": "ND",
+          "s": "Coutinho"
+        }
+      ],
+      "v12": [
+        {
+          "_": "Acessibilidade em meios de hospedagem: o uso de processos inovadores no atendimento das necessidades do turista com deficiência"
+        }
+      ],
+      "v14": [
+        {
+          "_": "446-62"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v30": [
+        {
+          "_": "Turismo: Visão e Ação"
+        }
+      ],
+      "v31": [
+        {
+          "_": "22"
+        }
+      ],
+      "v32": [
+        {
+          "_": "3"
+        }
+      ],
+      "v37": [
+        {
+          "_": "https://www.scielo.br/j/tva/a/YP6Gwx443hX4NxW8V4ZdgTK/#"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v514": [
+        {
+          "_": "",
+          "f": "446",
+          "l": "462"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2020"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20200000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "22"
+        }
+      ],
+      "v701": [
+        {
+          "_": "18"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "journal"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400018"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400019",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v16": [
+        {
+          "_": "",
+          "n": "J. F.",
+          "r": "ND",
+          "s": "Furtado"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Transitoriedade da vida, eternidade da morte: Ritos fúnebres de forros e livres nas Minas Setecentistas"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v37": [
+        {
+          "_": "http://www.opiniaopublica.ufmg.br/pae/apoio/transitoriedadedavidaeternidadedamorteritosfunebresdeforroselivres.pdf"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2008"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20080000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "23"
+        }
+      ],
+      "v701": [
+        {
+          "_": "19"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "book"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400019"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400020",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v16": [
+        {
+          "_": "",
+          "n": "A. C.",
+          "r": "ND",
+          "s": "Gil"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Métodos e técnicas de pesquisa social"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v62": [
+        {
+          "_": "Atlas"
+        }
+      ],
+      "v63": [
+        {
+          "_": "6th"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2008"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20080000"
+        }
+      ],
+      "v66": [
+        {
+          "_": "São Paulo"
+        }
+      ],
+      "v700": [
+        {
+          "_": "24"
+        }
+      ],
+      "v701": [
+        {
+          "_": "20"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "book"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400020"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400021",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v16": [
+        {
+          "_": "",
+          "n": "A. C.",
+          "r": "ND",
+          "s": "Guedes"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Análise da acessibilidade dos atrativos turísticos do centro histórico de Diamantina/MG para visitantes com mobilidade reduzida"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v61": [
+        {
+          "_": "Curso de Bacharelado em Turismo"
+        }
+      ],
+      "v62": [
+        {
+          "_": "Faculdade Interdisciplinar em Humanidade, Universidade Federal dos Vales do Jequitinhonha e Mucuri"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2013"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20130000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "25"
+        }
+      ],
+      "v701": [
+        {
+          "_": "21"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "thesis"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400021"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400022",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v10": [
+        {
+          "_": "",
+          "n": "A. C.",
+          "r": "ND",
+          "s": "Guedes"
+        },
+        {
+          "_": "",
+          "n": "R. F.",
+          "r": "ND",
+          "s": "&amp; Scalco"
+        }
+      ],
+      "v12": [
+        {
+          "_": "Análise da acessibilidade dos atrativos turísticos do centro histórico de Diamantina/MG para visitantes com mobilidade reduzida"
+        }
+      ],
+      "v14": [
+        {
+          "_": "171-92"
+        }
+      ],
+      "v16": [
+        {
+          "_": "",
+          "n": "C. E.",
+          "r": "ND",
+          "s": "Silveira"
+        },
+        {
+          "_": "",
+          "n": "J.",
+          "r": "ND",
+          "s": "Medaglia"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Desenvolvimento turístico em cidades históricas: estudos de caso de Diamantina/MG"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v514": [
+        {
+          "_": "",
+          "f": "171",
+          "l": "192"
+        }
+      ],
+      "v62": [
+        {
+          "_": "UFVJM"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2014"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20140000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "26"
+        }
+      ],
+      "v701": [
+        {
+          "_": "22"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "book"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400022"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400023",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v17": [
+        {
+          "_": "IBGE"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Cidades e Estados"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v37": [
+        {
+          "_": "https://www.ibge.gov.br/cidades-e-estados/mg/diamantina.html"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2022"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20220000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "27"
+        }
+      ],
+      "v701": [
+        {
+          "_": "23"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "webpage"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400023"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400024",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v16": [
+        {
+          "_": "",
+          "n": "B. H. G.",
+          "r": "ND",
+          "s": "age"
+        },
+        {
+          "_": "",
+          "n": "P. C.",
+          "r": "ND",
+          "s": "&amp; Milone"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Turismo na economia"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v62": [
+        {
+          "_": "Aleph"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2004"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20040000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "28"
+        }
+      ],
+      "v701": [
+        {
+          "_": "24"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "book"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400024"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400025",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v10": [
+        {
+          "_": "",
+          "n": "S.",
+          "r": "ND",
+          "s": "Lamas"
+        }
+      ],
+      "v12": [
+        {
+          "_": "As Mudanças no contexto histórico-social das pessoas com deficiência: do global ao nacional"
+        }
+      ],
+      "v14": [
+        {
+          "_": "148-64"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v30": [
+        {
+          "_": "Revista Turismo em Análise"
+        }
+      ],
+      "v31": [
+        {
+          "_": "34"
+        }
+      ],
+      "v32": [
+        {
+          "_": "1"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v514": [
+        {
+          "_": "",
+          "f": "148",
+          "l": "164"
+        }
+      ],
+      "v62": [
+        {
+          "_": "ECA-USP"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2023"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20230000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "29"
+        }
+      ],
+      "v701": [
+        {
+          "_": "25"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "journal"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400025"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400026",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v10": [
+        {
+          "_": "",
+          "n": "L. B. B. M.",
+          "r": "ND",
+          "s": "Lima"
+        },
+        {
+          "_": "",
+          "n": "D. C.",
+          "r": "ND",
+          "s": "Duarte"
+        }
+      ],
+      "v12": [
+        {
+          "_": "Políticas públicas de acessibilidade em turismo no Brasil"
+        }
+      ],
+      "v14": [
+        {
+          "_": "1-14"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v30": [
+        {
+          "_": "Turismo Visão &amp; Ação"
+        }
+      ],
+      "v31": [
+        {
+          "_": "27"
+        }
+      ],
+      "v37": [
+        {
+          "_": "https://periodicos.univali.br/index.php/rtva/article/view/20333"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v514": [
+        {
+          "_": "",
+          "f": "1",
+          "l": "14"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2025"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20250000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "30"
+        }
+      ],
+      "v701": [
+        {
+          "_": "26"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "journal"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400026"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400027",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v16": [
+        {
+          "_": "",
+          "n": "M. C. A. O.",
+          "r": "ND",
+          "s": "Magnani"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Hospício da Diamantina: a loucura na cidade moderna"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v62": [
+        {
+          "_": "Argumentum"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2008"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20080000"
+        }
+      ],
+      "v66": [
+        {
+          "_": "Belo Horizonte"
+        }
+      ],
+      "v700": [
+        {
+          "_": "31"
+        }
+      ],
+      "v701": [
+        {
+          "_": "27"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "book"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400027"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400028",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v16": [
+        {
+          "_": "",
+          "n": "M. C. S.",
+          "r": "ND",
+          "s": "Minayo"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Pesquisa Social. Teoria, método e criatividade"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v62": [
+        {
+          "_": "Vozes"
+        }
+      ],
+      "v63": [
+        {
+          "_": "18th"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2001"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20010000"
+        }
+      ],
+      "v66": [
+        {
+          "_": "Petrópolis"
+        }
+      ],
+      "v700": [
+        {
+          "_": "32"
+        }
+      ],
+      "v701": [
+        {
+          "_": "28"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "book"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400028"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400029",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v16": [
+        {
+          "_": "",
+          "n": "A.",
+          "r": "ND",
+          "s": "Moraes"
+        },
+        {
+          "_": "",
+          "n": "C.",
+          "r": "ND",
+          "s": "Mont&#8217;alvão"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Acessibilidade: inclusão social e desenho universal"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v62": [
+        {
+          "_": "2AB"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2020"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20200000"
+        }
+      ],
+      "v66": [
+        {
+          "_": "Rio de Janeiro"
+        }
+      ],
+      "v700": [
+        {
+          "_": "33"
+        }
+      ],
+      "v701": [
+        {
+          "_": "29"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "book"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400029"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400030",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v10": [
+        {
+          "_": "",
+          "n": "F. G.",
+          "r": "ND",
+          "s": "Nascimento"
+        },
+        {
+          "_": "",
+          "n": "J. N.",
+          "r": "ND",
+          "s": "Bulcão"
+        },
+        {
+          "_": "",
+          "n": "P. F. C.",
+          "r": "ND",
+          "s": "Melo"
+        },
+        {
+          "_": "",
+          "n": "A.",
+          "r": "ND",
+          "s": "Brambilla"
+        }
+      ],
+      "v12": [
+        {
+          "_": "Turismo acessível: um estudo em publicações da Universidade Federal da Paraíba"
+        }
+      ],
+      "v14": [
+        {
+          "_": "151-71"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v30": [
+        {
+          "_": "Revista Turismo e Sociedade"
+        }
+      ],
+      "v31": [
+        {
+          "_": "14"
+        }
+      ],
+      "v32": [
+        {
+          "_": "1"
+        }
+      ],
+      "v37": [
+        {
+          "_": "https://www.each.usp.br/turismo/publicacoesdeturismo/ref.php?id=14018"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v514": [
+        {
+          "_": "",
+          "f": "151",
+          "l": "171"
+        }
+      ],
+      "v62": [
+        {
+          "_": "UFPR"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2018"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20180000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "34"
+        }
+      ],
+      "v701": [
+        {
+          "_": "30"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "journal"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400030"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400031",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v16": [
+        {
+          "_": "",
+          "n": "C. C.",
+          "r": "ND",
+          "s": "Neves"
+        },
+        {
+          "_": "",
+          "n": "S.",
+          "r": "ND",
+          "s": "Rezende"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Aspectos sociodemográficos do município de Diamantina na transição da atividade mineradora para as atividades turística e educacional"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v37": [
+        {
+          "_": "http://www.cedeplar.ufmg.br/seminarios/seminario_diamantina/2006/D06A090.pdf"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v53": [
+        {
+          "_": "XIISeminário sobre a Economia Mineira"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2006"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20060000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "35"
+        }
+      ],
+      "v701": [
+        {
+          "_": "31"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "confproc"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400031"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400032",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v16": [
+        {
+          "_": "",
+          "n": "D. P.",
+          "r": "ND",
+          "s": "Nunes"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Acessibilidade patrimonial: caminhabilidade no entorno da Catedral Metropolitana de Diamantina, Minas Gerais"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v61": [
+        {
+          "_": "Graduação em Arquitetura e urbanismo"
+        }
+      ],
+      "v62": [
+        {
+          "_": "Escola de Minas, Universidade Federal de Ouro Preto"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2023"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20230000"
+        }
+      ],
+      "v66": [
+        {
+          "_": "Ouro Preto"
+        }
+      ],
+      "v700": [
+        {
+          "_": "36"
+        }
+      ],
+      "v701": [
+        {
+          "_": "32"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "thesis"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400032"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400033",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v16": [
+        {
+          "_": "",
+          "n": "M.",
+          "r": "ND",
+          "s": "Nussbaum"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Fronteiras da justiça: deficiência, nacionalidade, pertencimento à espécie"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v61": [
+        {
+          "_": "Tradução de Susana de Castro"
+        }
+      ],
+      "v62": [
+        {
+          "_": "Martins Fontes"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2020"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20200000"
+        }
+      ],
+      "v66": [
+        {
+          "_": "São Paulo"
+        }
+      ],
+      "v700": [
+        {
+          "_": "37"
+        }
+      ],
+      "v701": [
+        {
+          "_": "33"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "book"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400033"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400034",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v17": [
+        {
+          "_": "OMT"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Introdução ao turismo"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v62": [
+        {
+          "_": "Roca"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2001"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20010000"
+        }
+      ],
+      "v66": [
+        {
+          "_": "São Paulo"
+        }
+      ],
+      "v700": [
+        {
+          "_": "38"
+        }
+      ],
+      "v701": [
+        {
+          "_": "34"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "book"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400034"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400035",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v17": [
+        {
+          "_": "OMT"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Turismo acessível para todos. Recomendações da OMT"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v37": [
+        {
+          "_": "https://business.turismodeportugal.pt/SiteCollectionDocuments/all-for-all/recomendacoes-omt-turismo-acessivel-para-todos.pdf"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2013"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20130000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "39"
+        }
+      ],
+      "v701": [
+        {
+          "_": "35"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "book"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400035"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400036",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v17": [
+        {
+          "_": "ONU"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Declaração Universal dos Direitos Humanos da ONU"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v37": [
+        {
+          "_": "https://www.tjsp.jus.br/Download/Portal/Neddif/AtosNormativos/DeclaracaoUniversalDireitosHumanos.pdf"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v64": [
+        {
+          "_": "1948"
+        }
+      ],
+      "v65": [
+        {
+          "_": "19480000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "40"
+        }
+      ],
+      "v701": [
+        {
+          "_": "36"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "webpage"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400036"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400037",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v10": [
+        {
+          "_": "",
+          "n": "V. P.",
+          "r": "ND",
+          "s": "Sarraf"
+        }
+      ],
+      "v12": [
+        {
+          "_": "O conceito de acessibilidade ganha força entre os museus brasileiros"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v30": [
+        {
+          "_": "Revista Cidadania"
+        }
+      ],
+      "v31": [
+        {
+          "_": "5"
+        }
+      ],
+      "v32": [
+        {
+          "_": "40"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2007"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20070000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "41"
+        }
+      ],
+      "v701": [
+        {
+          "_": "37"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "journal"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400037"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400038",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v16": [
+        {
+          "_": "",
+          "n": "R. K.",
+          "r": "ND",
+          "s": "Sassaki"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Inclusão: construindo uma sociedade para todos"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v62": [
+        {
+          "_": "WVA"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2020"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20200000"
+        }
+      ],
+      "v66": [
+        {
+          "_": "Rio de Janeiro"
+        }
+      ],
+      "v700": [
+        {
+          "_": "42"
+        }
+      ],
+      "v701": [
+        {
+          "_": "38"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "book"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400038"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400039",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v10": [
+        {
+          "_": "",
+          "n": "R. F.",
+          "r": "ND",
+          "s": "Scalco"
+        },
+        {
+          "_": "",
+          "n": "M. C. O. A.",
+          "r": "ND",
+          "s": "Magnani"
+        },
+        {
+          "_": "",
+          "n": "C. T.",
+          "r": "ND",
+          "s": "Heleno"
+        },
+        {
+          "_": "",
+          "n": "B. C.",
+          "r": "ND",
+          "s": "Pimentel"
+        },
+        {
+          "_": "",
+          "n": "J. S.",
+          "r": "ND",
+          "s": "Oliveira"
+        },
+        {
+          "_": "",
+          "n": "A. P. S.",
+          "r": "ND",
+          "s": "Dias"
+        }
+      ],
+      "v12": [
+        {
+          "_": "A cultura tropeira como atrativo turístico e patrimônio cultural em Diamantina/MG"
+        }
+      ],
+      "v14": [
+        {
+          "_": "1-27"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v30": [
+        {
+          "_": "Revista de Cultura e Turismo"
+        }
+      ],
+      "v31": [
+        {
+          "_": "15"
+        }
+      ],
+      "v32": [
+        {
+          "_": "1"
+        }
+      ],
+      "v37": [
+        {
+          "_": "https://periodicos.uesc.br/index.php/cultur/article/view/2795"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v514": [
+        {
+          "_": "",
+          "f": "1",
+          "l": "27"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2021"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20210000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "43"
+        }
+      ],
+      "v701": [
+        {
+          "_": "39"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "journal"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400039"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400040",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v16": [
+        {
+          "_": "",
+          "n": "A.",
+          "r": "ND",
+          "s": "Sen"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Desenvolvimento como liberdade"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v61": [
+        {
+          "_": "Tradução de Laura Teixeira Motta"
+        }
+      ],
+      "v62": [
+        {
+          "_": "Companhia das Letras"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2010"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20100000"
+        }
+      ],
+      "v66": [
+        {
+          "_": "São Paulo"
+        }
+      ],
+      "v700": [
+        {
+          "_": "44"
+        }
+      ],
+      "v701": [
+        {
+          "_": "40"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "book"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400040"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400041",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v10": [
+        {
+          "_": "",
+          "n": "C. E.",
+          "r": "ND",
+          "s": "Silveira"
+        },
+        {
+          "_": "",
+          "n": "J.",
+          "r": "ND",
+          "s": "Medaglia"
+        }
+      ],
+      "v12": [
+        {
+          "_": "A pesquisa de demanda turística real de Diamantina e região: Alcances pedagógicos"
+        }
+      ],
+      "v16": [
+        {
+          "_": "",
+          "n": "C. E.",
+          "r": "ND",
+          "s": "Silveira"
+        },
+        {
+          "_": "",
+          "n": "J.",
+          "r": "ND",
+          "s": "Medaglia"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Desenvolvimento turístico em cidades históricas: estudos de caso de Diamantina/MG"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v62": [
+        {
+          "_": "UFVJM."
+        }
+      ],
+      "v64": [
+        {
+          "_": "2014"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20140000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "45"
+        }
+      ],
+      "v701": [
+        {
+          "_": "41"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "book"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400041"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400042",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v10": [
+        {
+          "_": "",
+          "n": "J.",
+          "r": "ND",
+          "s": "Small"
+        },
+        {
+          "_": "",
+          "n": "S.",
+          "r": "ND",
+          "s": "Darcy"
+        }
+      ],
+      "v12": [
+        {
+          "_": "Tourist experiences of individuals with visual impairments"
+        }
+      ],
+      "v14": [
+        {
+          "_": "68-82"
+        }
+      ],
+      "v16": [
+        {
+          "_": "",
+          "n": "D.",
+          "r": "ND",
+          "s": "BUHALIS"
+        },
+        {
+          "_": "",
+          "n": "S.",
+          "r": "ND",
+          "s": "DARCY"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Accessible Tourism: Inclusion, Disability, Ageing and Tourism"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v514": [
+        {
+          "_": "",
+          "f": "68",
+          "l": "82"
+        }
+      ],
+      "v62": [
+        {
+          "_": "Channel ViewPublications"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2012"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20120000"
+        }
+      ],
+      "v66": [
+        {
+          "_": "ristol"
+        }
+      ],
+      "v700": [
+        {
+          "_": "46"
+        }
+      ],
+      "v701": [
+        {
+          "_": "42"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "book"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400042"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400043",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v10": [
+        {
+          "_": "",
+          "n": "E. D. O.",
+          "r": "ND",
+          "s": "Tanaka"
+        }
+      ],
+      "v12": [
+        {
+          "_": "Acessibilidade: Um dos caminhos para auxiliar na inclusão"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v30": [
+        {
+          "_": "Resenhas. Revista Brasileira de Educação Específica"
+        }
+      ],
+      "v31": [
+        {
+          "_": "12"
+        }
+      ],
+      "v32": [
+        {
+          "_": "1"
+        }
+      ],
+      "v37": [
+        {
+          "_": "https://doi.org/10.1590/S1413-65382006000100010"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2006"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20060000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "47"
+        }
+      ],
+      "v701": [
+        {
+          "_": "43"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "journal"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400043"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    {
+      "code": "S1983-7151202600010100400044",
+      "collection": "scl",
+      "processing_date": "2026-07-27",
+      "v16": [
+        {
+          "_": "",
+          "n": "J. W.",
+          "r": "ND",
+          "s": "Valle"
+        },
+        {
+          "_": "",
+          "n": "D. J.",
+          "r": "ND",
+          "s": "Connor"
+        }
+      ],
+      "v18": [
+        {
+          "_": "Rethinking Disability: a disability studies approach to inclusive practices"
+        }
+      ],
+      "v2": [
+        {
+          "_": "S1983-7151(26)02800001004"
+        }
+      ],
+      "v3": [
+        {
+          "_": "1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v4": [
+        {
+          "_": "v28"
+        }
+      ],
+      "v62": [
+        {
+          "_": "McGraw-Hill"
+        }
+      ],
+      "v64": [
+        {
+          "_": "2010"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20100000"
+        }
+      ],
+      "v66": [
+        {
+          "_": "New York"
+        }
+      ],
+      "v700": [
+        {
+          "_": "48"
+        }
+      ],
+      "v701": [
+        {
+          "_": "44"
+        }
+      ],
+      "v702": [
+        {
+          "_": "tva/v28/1983-7151-tva-28-e20950.xml"
+        }
+      ],
+      "v705": [
+        {
+          "_": "S"
+        }
+      ],
+      "v706": [
+        {
+          "_": "c"
+        }
+      ],
+      "v708": [
+        {
+          "_": "44"
+        }
+      ],
+      "v71": [
+        {
+          "_": "book"
+        }
+      ],
+      "v865": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v880": [
+        {
+          "_": "S1983-7151202600010100400044"
+        }
+      ],
+      "v882": [
+        {
+          "_": "",
+          "v": "28"
+        }
+      ],
+      "v936": [
+        {
+          "_": "",
+          "i": "1983-7151",
+          "o": "1",
+          "y": "2026"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    }
+  ],
+  "code": "S1983-71512026000101004",
+  "code_issue": "1983-715120260001",
+  "code_title": [
+    "1983-7151"
+  ],
+  "collection": "scl",
+  "created_at": "2026-07-23",
+  "document_type": "research-article",
+  "doi": "10.14210/TVA.V28.20950",
+  "fulltexts": {
+    "html": {
+      "pt": "http://www.scielo.br/scielo.php?script=sci_arttext&pid=S1983-71512026000101004&tlng=pt"
+    },
+    "pdf": {
+      "pt": "http://www.scielo.br/pdf/tva/v28/1983-7151-tva-28-e20950.pdf"
+    }
+  },
+  "issue": {
+    "code": "1983-715120260001",
+    "code_title": [
+      "1983-7151"
+    ],
+    "collection": "scl",
+    "created_at": "2026-03-20",
+    "issue": {
+      "code": "1983-715120260001",
+      "collection": "scl",
+      "processing_date": "2026-05-18",
+      "v117": [
+        {
+          "_": "apa"
+        }
+      ],
+      "v122": [
+        {
+          "_": "1"
+        }
+      ],
+      "v130": [
+        {
+          "_": "Turismo: Visão e Ação"
+        }
+      ],
+      "v151": [
+        {
+          "_": "Tur., Visão e Ação"
+        }
+      ],
+      "v200": [
+        {
+          "_": "0"
+        }
+      ],
+      "v30": [
+        {
+          "_": "Tur., Visão e Ação"
+        }
+      ],
+      "v31": [
+        {
+          "_": "28"
+        }
+      ],
+      "v35": [
+        {
+          "_": "1983-7151"
+        }
+      ],
+      "v36": [
+        {
+          "_": "20261"
+        }
+      ],
+      "v4": "v28",
+      "v42": [
+        {
+          "_": "1"
+        }
+      ],
+      "v43": [
+        {
+          "_": "",
+          "a": "2026",
+          "c": "Balneário Camboriú",
+          "l": "es",
+          "t": "Tur., Visão e Ação",
+          "v": "vol.28"
+        },
+        {
+          "_": "",
+          "a": "2026",
+          "c": "Balneário Camboriú",
+          "l": "pt",
+          "t": "Tur., Visão e Ação",
+          "v": "vol.28"
+        },
+        {
+          "_": "",
+          "a": "2026",
+          "c": "Balneário Camboriú",
+          "l": "en",
+          "t": "Tur., Visão e Ação",
+          "v": "vol.28"
+        }
+      ],
+      "v435": [
+        {
+          "_": "1983-7151",
+          "t": "ONLIN"
+        }
+      ],
+      "v48": [
+        {
+          "_": "",
+          "h": "Sumario",
+          "l": "es"
+        },
+        {
+          "_": "",
+          "h": "Sumário",
+          "l": "pt"
+        },
+        {
+          "_": "",
+          "h": "Table of Contents",
+          "l": "en"
+        }
+      ],
+      "v480": [
+        {
+          "_": "Universidade do Vale do Itajaí"
+        }
+      ],
+      "v49": [
+        {
+          "_": "",
+          "c": "TVA040",
+          "l": "es",
+          "t": "Gestión de Organizaciones Turísticas, Servicios y Comportamiento Turístico"
+        },
+        {
+          "_": "",
+          "c": "TVA040",
+          "l": "pt",
+          "t": "Gestão de Organizações do Turismo, Serviços e Comportamento do Turista"
+        },
+        {
+          "_": "",
+          "c": "TVA040",
+          "l": "en",
+          "t": "Management of Tourism Organizations, Services and Tourist Behavior"
+        },
+        {
+          "_": "",
+          "c": "TVA050",
+          "l": "es",
+          "t": "Turismo, Espacio y Sociedad"
+        },
+        {
+          "_": "",
+          "c": "TVA050",
+          "l": "pt",
+          "t": "Turismo, Espaço e Sociedade"
+        },
+        {
+          "_": "",
+          "c": "TVA050",
+          "l": "en",
+          "t": "Tourism, Space and Society"
+        },
+        {
+          "_": "",
+          "c": "TVA060",
+          "l": "es",
+          "t": "Gastronomía, Cultura y Experiencias en Turismo"
+        },
+        {
+          "_": "",
+          "c": "TVA060",
+          "l": "pt",
+          "t": "Gastronomia, Cultura e Experiências no Turismo"
+        },
+        {
+          "_": "",
+          "c": "TVA060",
+          "l": "en",
+          "t": "Gastronomy, Culture and Experiences in Tourism"
+        },
+        {
+          "_": "",
+          "c": "TVA070",
+          "l": "es",
+          "t": "Docencia, Investigación y Extensión en Turismo"
+        },
+        {
+          "_": "",
+          "c": "TVA070",
+          "l": "pt",
+          "t": "Ensino, pesquisa e extensão do turismo"
+        },
+        {
+          "_": "",
+          "c": "TVA070",
+          "l": "en",
+          "t": "Teaching, Research and Extension in Tourism"
+        }
+      ],
+      "v541": [
+        {
+          "_": "BY"
+        }
+      ],
+      "v65": [
+        {
+          "_": "20260000"
+        }
+      ],
+      "v700": [
+        {
+          "_": "0"
+        }
+      ],
+      "v701": [
+        {
+          "_": "1"
+        }
+      ],
+      "v706": [
+        {
+          "_": "i"
+        }
+      ],
+      "v85": [
+        {
+          "_": "nd"
+        }
+      ],
+      "v880": [
+        {
+          "_": "1983-715120260001"
+        }
+      ],
+      "v91": [
+        {
+          "_": "20260518"
+        }
+      ],
+      "v930": [
+        {
+          "_": "TVA"
+        }
+      ],
+      "v935": [
+        {
+          "_": "1983-7151"
+        }
+      ],
+      "v991": [
+        {
+          "_": "1"
+        }
+      ],
+      "v992": [
+        {
+          "_": "scl"
+        }
+      ],
+      "v999": [
+        {
+          "_": "../bases-work/tva/tva"
+        }
+      ]
+    },
+    "issue_type": "regular",
+    "processing_date": "2026-05-18",
+    "publication_date": "2026",
+    "publication_year": "2026",
+    "updated_at": "2026-05-22"
+  },
+  "processing_date": "2026-07-23",
+  "publication_date": "2026",
+  "publication_year": "2026",
+  "sent_wos": "True",
+  "title": {
+    "code": "1983-7151",
+    "collection": "scl",
+    "issns": [
+      "1983-7151"
+    ],
+    "v100": [
+      {
+        "_": "Turismo: Visão e Ação"
+      }
+    ],
+    "v35": [
+      {
+        "_": "ONLIN"
+      }
+    ]
+  },
+  "updated_at": "2026-07-27",
+  "validated_scielo": "False",
+  "validated_wos": "False",
+  "version": "xml"
+}

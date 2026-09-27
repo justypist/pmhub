@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/ http://www.openarchives.org/OAI/2.0/OAI-PMH.xsd">
+    <responseDate>2026-09-26T12:53:06Z</responseDate>
+                <request verb="ListRecords" metadataPrefix="arXiv" from="2005-09-16" until="2005-09-17">http://oaipmh.arxiv.org/oai</request>
+
+
+    <ListRecords>
+                    <record>
+                <header>
+        <identifier>oai:arXiv.org:adap-org/9710003</identifier>
+        <datestamp>2005-09-17</datestamp>
+            <setSpec>physics:nlin:AO</setSpec>
+    </header>
+
+            <metadata>
+                        <arXiv xmlns="http://arxiv.org/OAI/arXiv/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://arxiv.org/OAI/arXiv/ https://oaipmh.arxiv.org/OAI/arXiv.xsd">
+        <id>adap-org/9710003</id>
+        <created>1997-10-21</created>
+            <updated>2009-11-30</updated>
+        <authors>
+                <author>
+                    <keyname>Nagel</keyname>
+                        <forenames>Kai</forenames>
+                </author>
+                <author>
+                    <keyname>Stretz</keyname>
+                        <forenames>Paula</forenames>
+                </author>
+                <author>
+                    <keyname>Pieck</keyname>
+                        <forenames>Martin</forenames>
+                </author>
+                <author>
+                    <keyname>Donnelly</keyname>
+                        <forenames>Rick</forenames>
+                </author>
+                <author>
+                    <keyname>Barrett</keyname>
+                        <forenames>Christopher L.</forenames>
+                </author>
+        </authors>
+        <title>TRANSIMS traffic flow characteristics</title>
+            <categories>adap-org nlin.AO</categories>
+            <comments>Paper has 23 pages, 5 figures, 28 diagrams</comments>
+            <report-no>adap-org/9710003</report-no>
+            <abstract>  Knowledge of fundamental traffic flow characteristics of traffic simulation models is an essential requirement when using these models for the planning, design, and operation of transportation systems. In this paper we discuss the following: a description of how features relevant to traffic flow are currently under implementation in the TRANSIMS microsimulation, a proposition for standardized traffic flow tests for traffic simulation models, and the results of these tests for two different versions of the TRANSIMS microsimulation.</abstract>
+    </arXiv>
+
+            </metadata>
+        </record>
+<record>
+                <header>
+        <identifier>oai:arXiv.org:adap-org/9711001</identifier>
+        <datestamp>2005-09-17</datestamp>
+            <setSpec>physics:nlin:AO</setSpec>
+            <setSpec>q-bio:q-bio</setSpec>
+    </header>
+
+            <metadata>
+                        <arXiv xmlns="http://arxiv.org/OAI/arXiv/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://arxiv.org/OAI/arXiv/ https://oaipmh.arxiv.org/OAI/arXiv.xsd">
+        <id>adap-org/9711001</id>
+        <created>1997-11-04</created>
+            <updated>2009-11-30</updated>
+        <authors>
+                <author>
+                    <keyname>Sendhoff</keyname>
+                        <forenames>Bernhard</forenames>
+                </author>
+                <author>
+                    <keyname>Kreutz</keyname>
+                        <forenames>Martin</forenames>
+                </author>
+                <author>
+                    <keyname>von Seelen</keyname>
+                        <forenames>Werner</forenames>
+                </author>
+        </authors>
+        <title>A condition for the genotype-phenotype mapping: Causality</title>
+            <categories>adap-org nlin.AO q-bio</categories>
+            <comments>8 pages, LaTeX, 10 eps-figures, (proceedings style, psfig, chicago, graphicx package), postscript also avaliable via http://www.neuroinformatik.ruhr-uni-bochum.de/ini/PEOPLE/bs/serious.html</comments>
+            <journal-ref>T. Baeck (Ed.) (1997) Proceedings of the Seventh International Conference on Genetic Algorithms (ICGA&#39;97), Morgan Kauffman, 73-80</journal-ref>
+            <abstract>  The appropriate choice of the genotype-phenotype mapping in combination with the mutation operator is important for a successful evolutionary search process. We suggest a measure to quantify the quality of this combination by addressing the question whether the relation among distances is carried over from one space to the other. Search processes which do not destroy the neighbourhood structure are termed strongly causal. We apply the proposed measure to parameter and structure optimisation problems in order to assess the combination (mapping, mutation operator) and at the same time to be able to propose improved settings.</abstract>
+    </arXiv>
+
+            </metadata>
+        </record>
+<record>
+                <header>
+        <identifier>oai:arXiv.org:adap-org/9712001</identifier>
+        <datestamp>2005-09-17</datestamp>
+            <setSpec>physics:nlin:AO</setSpec>
+    </header>
+
+            <metadata>
+                        <arXiv xmlns="http://arxiv.org/OAI/arXiv/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://arxiv.org/OAI/arXiv/ https://oaipmh.arxiv.org/OAI/arXiv.xsd">
+        <id>adap-org/9712001</id>
+        <created>1997-12-10</created>
+            <updated>2009-11-30</updated>
+        <authors>
+                <author>
+                    <keyname>Nagel</keyname>
+                        <forenames>Kai</forenames>
+                </author>
+        </authors>
+        <title>Experiences with iterated traffic microsimulations in Dallas</title>
+            <categories>adap-org nlin.AO</categories>
+            <comments>to appear in: Traffic and Granular Flow II, edited by M Schreckenberg and D E Wolf</comments>
+            <report-no>Los Alamos Unclassified Report LA-UR 97:4776</report-no>
+            <abstract>  This paper reports experiences with iterated traffic microsimulations in the context of a Dallas study. ``Iterated microsimulations&#39;&#39; here means that the information generated by a microsimulation is fed back into the route planner so that the simulated individuals can adjust their routes to circumvent congestion. This paper gives an overview over what has been done in the Dallas context to better understand the relaxation process, and how to judge the robustness of the results.</abstract>
+    </arXiv>
+
+            </metadata>
+        </record>
+</ListRecords>
+</OAI-PMH>

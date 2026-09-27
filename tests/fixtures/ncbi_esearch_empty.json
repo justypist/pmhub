@@ -1,0 +1,23 @@
+{
+  "esearchresult": {
+    "count": "0",
+    "idlist": [],
+    "querytranslation": "zzzzznotarealterm99999",
+    "retmax": "0",
+    "retstart": "0",
+    "translationset": [],
+    "warninglist": {
+      "outputmessages": [
+        "No items found."
+      ],
+      "phrasesignored": [],
+      "quotedphrasesnotfound": [
+        "\"zzzzznotarealterm99999\""
+      ]
+    }
+  },
+  "header": {
+    "type": "esearch",
+    "version": "0.3"
+  }
+}

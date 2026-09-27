@@ -48,6 +48,17 @@ S2_API = "https://api.semanticscholar.org"
 S2_SAMPLES = "https://s3-us-west-2.amazonaws.com"
 SCI_HUB = "https://sci-hub.ru"
 ANNAS = "https://annas-archive.gd"
+NCBI_IDCONV = "https://pmc.ncbi.nlm.nih.gov"
+NCBI_EUTILS = "https://eutils.ncbi.nlm.nih.gov"
+ARXIV_OAI = "https://oaipmh.arxiv.org"
+ARXIV_S3 = "https://arxiv.s3.amazonaws.com"
+BIORXIV_API = "https://api.biorxiv.org"
+MEDRXIV_API = "https://api.medrxiv.org"
+CORE_API = "https://api.core.ac.uk"
+OPENAIRE_API = "https://api.openaire.eu"
+ZENODO = "https://zenodo.org"
+DOAJ = "https://doaj.org"
+SCIELO_API = "https://articlemeta.scielo.org"
 
 _CHUNK = 1 << 20
 _ERROR_BODY_LIMIT = 8192
@@ -113,6 +124,10 @@ class Endpoint:
     键控单位是**命名端点**而不是 host —— 同一个 host 上不同路径的经济性完全不同
     (``ftp.ebi.ac.uk`` 上一个 342 MiB 的 csv 要拉满带宽, 而 ``www.ebi.ac.uk`` 上的
     REST API 必须限速到 2 rps), 用 host 做键无法区分。
+
+    ``rate`` 是令牌桶, ``window`` 是滑动窗口 —— 两者互斥, 对应两种真实的配额形态。
+    CORE 的 ``10 次 / 10 分钟`` 用令牌桶表达不了 (桶会在窗口边界放行一批),
+    所以它走 ``window``。
     """
 
     name: str
@@ -120,6 +135,7 @@ class Endpoint:
     max_in_flight: int
     rate: float | None = None
     burst: int = 1
+    window: tuple[int, float] | None = None
     daily_budget: int | None = None
     retries: int = 5
     backoff_base: float = 0.5
@@ -137,6 +153,14 @@ class Endpoint:
         if self.burst < 1:
             msg = "burst must be >= 1"
             raise ValueError(msg)
+        if self.rate is not None and self.window is not None:
+            msg = "rate and window are mutually exclusive"
+            raise ValueError(msg)
+        if self.window is not None:
+            limit, seconds = self.window
+            if limit < 1 or seconds <= 0:
+                msg = "window must be (limit >= 1, seconds > 0)"
+                raise ValueError(msg)
 
     def resolve(self, url: str) -> str:
         """把以 ``/`` 开头的路径补成绝对 URL, 其余原样返回."""
@@ -170,6 +194,25 @@ ENDPOINTS: Mapping[str, Endpoint] = {
     "scihub": Endpoint("scihub", SCI_HUB, max_in_flight=1, rate=0.5, retries=3),
     "annas-list": Endpoint("annas-list", ANNAS, max_in_flight=2, retries=3),
     "annas-torrent": Endpoint("annas-torrent", ANNAS, max_in_flight=4, timeout=60.0, retries=3),
+    # 无 key 无官方数字, 实测 30 并发全 200; 保守取 3 rps
+    "ncbi-idconv": Endpoint("ncbi-idconv", NCBI_IDCONV, max_in_flight=2, rate=3.0),
+    "ncbi-eutils": Endpoint("ncbi-eutils", NCBI_EUTILS, max_in_flight=2, rate=3.0),
+    # OAI harvest 是分页 API, 单页 1300 条; 官方未给数字, 取 1 rps 保守
+    "arxiv-oai": Endpoint("arxiv-oai", ARXIV_OAI, max_in_flight=1, rate=1.0),
+    # Requester Pays: 匿名 403, 若要用须由调用方补 AWS 凭证
+    "arxiv-s3": Endpoint("arxiv-s3", ARXIV_S3, max_in_flight=4, timeout=120.0),
+    # 两个预印本服务器的 API 未给限额; 实测有 200 空 body 的服务端抖动
+    "biorxiv-api": Endpoint("biorxiv-api", BIORXIV_API, max_in_flight=2, rate=1.0),
+    "medrxiv-api": Endpoint("medrxiv-api", MEDRXIV_API, max_in_flight=2, rate=1.0),
+    # ⚠️ CORE 是**滑动窗口**而不是令牌桶: 实测响应头 `x-ratelimit-limit: 10` +
+    # `x-ratelimit-retry-after: <now+600s>`, 即 10 次 / 10 分钟
+    "core-api": Endpoint("core-api", CORE_API, max_in_flight=1, window=(10, 600.0)),
+    "openaire-api": Endpoint("openaire-api", OPENAIRE_API, max_in_flight=2, rate=2.0),
+    "zenodo": Endpoint("zenodo", ZENODO, max_in_flight=2, timeout=120.0),
+    "doaj-api": Endpoint("doaj-api", DOAJ, max_in_flight=2, rate=2.0),
+    # 期刊 CSV 是单个 25.6 MB 文件, 与 API 的经济性不同
+    "doaj-bulk": Endpoint("doaj-bulk", DOAJ, max_in_flight=2, timeout=120.0),
+    "scielo-api": Endpoint("scielo-api", SCIELO_API, max_in_flight=2, rate=2.0),
 }
 
 
@@ -244,6 +287,42 @@ class _TokenBucket:
             waited += wait
 
 
+class _SlidingWindow:
+    """滑动窗口限流. 窗口内最多放行 ``limit`` 个请求.
+
+    与 :class:`_TokenBucket` 的差别在**窗口边界**: 桶会因为「攒了一桶令牌」而在
+    短时间放行两批, 而 CORE 的 ``10 次 / 10 分钟`` 实测是硬窗口 —— 超了直接 429
+    并给出新的 ``x-ratelimit-retry-after``。要复现这个语义只能记录每次放行的时刻。
+    """
+
+    def __init__(self, limit: int, seconds: float, clock: Callable[[], float]) -> None:
+        """以空窗口起步."""
+        self._limit = limit
+        self._seconds = seconds
+        self._clock = clock
+        self._hits: deque[float] = deque()
+        self._lock = threading.Lock()
+
+    def acquire(self, sleep: Callable[[float], None]) -> float:
+        """占一个窗口名额, 必要时 sleep; 返回累计等待秒数."""
+        waited = 0.0
+        while True:
+            with self._lock:
+                now = self._clock()
+                self._expire(now)
+                if len(self._hits) < self._limit:
+                    self._hits.append(now)
+                    return waited
+                wait = self._seconds - (now - self._hits[0])
+            sleep(wait)
+            waited += wait
+
+    def _expire(self, now: float) -> None:
+        cutoff = now - self._seconds
+        while self._hits and self._hits[0] <= cutoff:
+            self._hits.popleft()
+
+
 class _DailyBudget:
     """持久化的日配额计数器.
 
@@ -310,6 +389,11 @@ class HttpClient:
             key: _TokenBucket(ep.rate, ep.burst, clock)
             for key, ep in endpoints.items()
             if ep.rate is not None
+        }
+        self._windows = {
+            key: _SlidingWindow(ep.window[0], ep.window[1], clock)
+            for key, ep in endpoints.items()
+            if ep.window is not None
         }
         self._budgets = {
             key: _DailyBudget(state_dir / "quota" / f"{key}.json", ep.daily_budget)
@@ -412,6 +496,9 @@ class HttpClient:
         bucket = self._buckets.get(ep.name)
         if bucket is not None:
             bucket.acquire(self._sleep)
+        window = self._windows.get(ep.name)
+        if window is not None:
+            window.acquire(self._sleep)
         budget = self._budgets.get(ep.name)
         if budget is not None:
             budget.consume(datetime.now(UTC).date().isoformat())

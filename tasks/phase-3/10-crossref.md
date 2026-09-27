@@ -1,7 +1,7 @@
-# 12 · Crossref
+# 10 · Crossref
 
-> `services/crossref.py` · 状态 **TODO** · 依赖: [00 net](../phase-1/00-net.md)
-> 二期, **低优先级**。对 ID 映射的贡献有限。
+> `services/crossref.py` · 状态 **N/A (已评估, 不实施)** · 依赖: [00 net](../phase-1/00-net.md)
+> 三期, **不实施**。对 ID 映射的贡献有限。见 §9。
 
 ## 1. 目标
 
@@ -110,7 +110,7 @@ def dump_sources() -> tuple[DumpSource, ...]:
 
 ### 到底要不要接
 
-**建议: 一期二期都不接**, 除非出现以下具体需求:
+**建议: 各期均不接**, 除非出现以下具体需求:
 
 | 需求 | 才需要 Crossref |
 | --- | --- |
@@ -119,13 +119,13 @@ def dump_sources() -> tuple[DumpSource, ...]:
 | 最全 DOI 清单 | ⚠️ (1.87 亿 vs OpenAlex 2.23 亿, 口径不同) |
 | PMID / PMCID 映射 | ❌ 完全没有 |
 
-**223 GB 换这些字段的性价比很低。** 除非二期有明确的引用网络需求,
-否则**这个任务可以长期保持在 TODO 状态而不实施**。
+**223 GB 换这些字段的性价比很低。** 除非本期有明确的引用网络需求,
+否则**这个任务实现为 N/A (已评估, 不实施)**。
 
 ### S3 镜像需要 AWS 凭证
 
 `api-snapshots-reqpays-crossref` 是 Requester Pays, 匿名 403。
-若走这条路, 与「一期不引入 boto3」的约束冲突 —— 但那是二期的事。
+若走这条路, 与「一期不引入 boto3」的约束冲突 —— 但那是本期的事。
 
 torrent 路线不需要凭证, 但需要 BT 客户端 (同样与零依赖冲突)。
 

@@ -1,0 +1,10 @@
+{
+  "header": {
+    "maxScore": 0.0,
+    "numFound": 0,
+    "page": 1,
+    "pageSize": 10,
+    "queryTime": 5
+  },
+  "results": []
+}

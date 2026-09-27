@@ -1,0 +1,32 @@
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<responseDate>2026-09-26T18:18:15+00:00</responseDate>
+<request verb="ListRecords" until="2023.12.08.23299594" from="10.1101" metadataPrefix="medRxivRaw">https://api.bioRxiv.org/oai2</request>
+<ListRecords>
+<record>
+<header>
+<identifier>oai:bioRiv.org:10.1101/2023.12.08.23299594</identifier>
+<datestamp>2023-12-09</datestamp>
+<setSpec>obstetrics and gynecology</setSpec>
+</header>
+<metadata>
+<medRxivRaw xmlns="https://api.bioriv.org/OAI/medRxivRaw/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://api.biorxiv.org/OAI/medRxivRaw/ https://api.biorxiv.org/OAI/medRxivRaw.xsd">
+<id>10.1101/2023.12.08.23299594</id>
+<submitter>Natasha J Hill</submitter>
+<version version="1">
+<date>2023-12-09</date>
+<size></size>
+</version>
+<title><![CDATA[Expression of mechano-growth factor (MGF) in refractory overactive bladder ]]></title>
+<authors><![CDATA[Spiritosanto, E.; Lemmon, B.; Mohamedi-Yousufi, F.; Munasinghe, H. A.; Mahmood, A.; Bray, R.; McNeice, R.; Mackenzie, F. E.; Hill, N. J.; Cortes, E. ]]></authors>
+<corresponding_author><![CDATA[Natasha J Hill ]]></corresponding_author>
+<corresponding_author_institution><![CDATA[School of Biomedical Sciences, Portland Square, Plymouth, Devon PL4 8AA, UK ]]></corresponding_author_institution>
+<published>NA</published>
+<categories>obstetrics and gynecology</categories>
+<comments></comments>
+<msc-class></msc-class>
+<abstract><![CDATA[short abstract]]></abstract>
+</medRxivRaw>
+</metadata>
+</record>
+</ListRecords>
+</OAI-PMH>

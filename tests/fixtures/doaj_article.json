@@ -1,0 +1,71 @@
+{
+  "last": "https://doaj.org/api/v4/search/articles/doi:10.1371/journal.pone.0000217?page=1&pageSize=10",
+  "page": 1,
+  "pageSize": 10,
+  "query": "doi:10.1371/journal.pone.0000217",
+  "results": [
+    {
+      "bibjson": {
+        "abstract": "Various definitions of biological complexity have been proposed: the number of genes, cell types, or metabolic processes within an organism. As knowle",
+        "author": [
+          {
+            "name": "Olivier Tenaillon"
+          },
+          {
+            "name": "Olin K Silander"
+          }
+        ],
+        "identifier": [
+          {
+            "id": "1932-6203",
+            "type": "eissn"
+          },
+          {
+            "id": "10.1371/journal.pone.0000217",
+            "type": "doi"
+          }
+        ],
+        "journal": {
+          "country": "US",
+          "issns": [
+            "1932-6203"
+          ],
+          "language": [
+            "EN"
+          ],
+          "number": "2",
+          "publisher": "Public Library of Science (PLoS)",
+          "title": "PLoS ONE",
+          "volume": "2"
+        },
+        "link": [
+          {
+            "type": "fulltext",
+            "url": "http://europepmc.org/articles/PMC1790863?pdf=render"
+          }
+        ],
+        "month": "2",
+        "start_page": "e217",
+        "subject": [
+          {
+            "code": "R",
+            "scheme": "LCC",
+            "term": "Medicine"
+          },
+          {
+            "code": "Q",
+            "scheme": "LCC",
+            "term": "Science"
+          }
+        ],
+        "title": "Quantifying organismal complexity using a population genetic approach.",
+        "year": "2007"
+      },
+      "created_date": "2016-06-14T19:05:54Z",
+      "id": "d78fdc861d7b49b7a874c554763bbb87",
+      "last_updated": "2025-08-19T19:15:47Z"
+    }
+  ],
+  "timestamp": "2026-09-26T18:33:25.683777Z",
+  "total": 1
+}

@@ -1,0 +1,62 @@
+{
+  "collection": [
+    {
+      "abstract": "PurposeLung cancer screening (LCS) with low-dose computed tomography (LDCT) reduces lung cancer mortality, yet screening participation remains low. We evaluated whether a brief informational video nud",
+      "author_corresponding": "Kris F Wain",
+      "author_corresponding_institution": "Kaiser Permanente Colorado",
+      "authors": "Wain, K. F.; Carroll, N. M.; Maclennan, A. J.; Hixon, B.; Steiner, J.; Ritzwoller, D. P.",
+      "category": "health systems and quality improvement",
+      "date": "2026-09-01",
+      "doi": "10.64898/2026.08.28.26361654",
+      "jatsxml": "https://www.medrxiv.org/content/early/2026/09/01//2026.08.28.26361654.source.xml",
+      "license": "cc_by_nc_nd",
+      "published": "NA",
+      "server": "medrxiv",
+      "title": "Increasing Lung Cancer Screening Participation Using an Informational Video Nudge: A Randomized Feasibility Trial",
+      "type": "PUBLISHAHEADOFPRINT",
+      "version": "1"
+    },
+    {
+      "abstract": "BackgroundPressure ulcers often develop complex three-dimensional morphologies that extend beyond the visible wound surface. Subsurface extensions such as tunneling and undermining create hidden cavit",
+      "author_corresponding": "Sasha Frade",
+      "author_corresponding_institution": "Open Wound Research",
+      "authors": "Frade, S.; Tunyiswa, Z.; Shin, M.; Dirks, R.",
+      "category": "dermatology",
+      "date": "2026-09-01",
+      "doi": "10.64898/2026.08.28.26361615",
+      "jatsxml": "https://www.medrxiv.org/content/early/2026/09/01//2026.08.28.26361615.source.xml",
+      "license": "cc_by_nc",
+      "published": "NA",
+      "server": "medrxiv",
+      "title": "Spatial Geometry and Prevalence of Tunneling and Undermining in Pressure Ulcers",
+      "type": "PUBLISHAHEADOFPRINT",
+      "version": "1"
+    },
+    {
+      "abstract": "ObjectivesTo analyse the long-term effects of a cruciate ligament (CL) injury on health and socioeconomic outcomes.\n\nMethodsWe used a comprehensive national injury insurance database to identify CL in",
+      "author_corresponding": "Yana Pryymachenko",
+      "author_corresponding_institution": "University of Otago",
+      "authors": "Pryymachenko, Y.; Wilson, R.; Abbott, J. H.",
+      "category": "epidemiology",
+      "date": "2026-09-01",
+      "doi": "10.64898/2026.08.27.26361565",
+      "jatsxml": "https://www.medrxiv.org/content/early/2026/09/01//2026.08.27.26361565.source.xml",
+      "license": "cc_by",
+      "published": "NA",
+      "server": "medrxiv",
+      "title": "Long-term outcomes of cruciate ligament injury: evidence from New Zealand linked register data",
+      "type": "PUBLISHAHEADOFPRINT",
+      "version": "1"
+    }
+  ],
+  "messages": [
+    {
+      "count": 30,
+      "count_new_papers": 96,
+      "cursor": "30",
+      "interval": "2026-09-01:2026-09-02",
+      "status": "ok",
+      "total": 157
+    }
+  ]
+}

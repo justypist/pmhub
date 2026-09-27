@@ -1,0 +1,100 @@
+{
+  "last": "https://doaj.org/api/v4/search/journals/issn:1932-6203?page=1&pageSize=10",
+  "page": 1,
+  "pageSize": 10,
+  "query": "issn:1932-6203",
+  "results": [
+    {
+      "admin": {
+        "ticked": true
+      },
+      "bibjson": {
+        "alternative_title": "PLOS ONE",
+        "apc": {
+          "has_apc": true,
+          "max": [
+            {
+              "currency": "USD",
+              "price": 2477
+            }
+          ],
+          "url": "https://plos.org/publish/fees/"
+        },
+        "article": {
+          "license_display": [
+            "Embed"
+          ],
+          "license_display_example_url": "https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0146294"
+        },
+        "boai": true,
+        "copyright": {
+          "author_retains": true,
+          "url": "https://journals.plos.org/plosone/s/licenses-and-copyright"
+        },
+        "deposit_policy": {
+          "has_policy": true,
+          "service": [
+            "Open Policy Finder"
+          ],
+          "url": "https://openpolicyfinder.jisc.ac.uk/id/publication/17599"
+        },
+        "eissn": "1932-6203",
+        "keywords": [
+          "science",
+          "medicine",
+          "engineering",
+          "social sciences",
+          "multidisciplinary sciences",
+          "humanities"
+        ],
+        "license": [
+          {
+            "BY": true,
+            "NC": false,
+            "ND": false,
+            "SA": false,
+            "type": "CC BY",
+            "url": "https://creativecommons.org/licenses/by/4.0/"
+          }
+        ],
+        "oa_start": 2006,
+        "other_charges": {
+          "has_other_charges": false
+        },
+        "pid_scheme": {
+          "has_pid_scheme": true,
+          "scheme": [
+            "DOI"
+          ]
+        },
+        "plagiarism": {
+          "detection": true,
+          "url": "https://journals.plos.org/plosone/s/ethical-publishing-practice#loc-plagiarism"
+        },
+        "preservation": {
+          "has_preservation": true,
+          "service": [
+            "CLOCKSS",
+            "PMC"
+          ],
+          "url": "https://portal.issn.org/resource/ISSN/1932-6203"
+        },
+        "publication_time_weeks": 29,
+        "publisher": {
+          "country": "US",
+          "name": "Public Library of Science (PLoS)"
+        },
+        "title": "PLoS ONE",
+        "waiver": {
+          "has_waiver": true,
+          "url": "https://www.plos.org/fee-assistance"
+        }
+      },
+      "created_date": "2007-03-30T10:53:19Z",
+      "id": "2fdf1470373343b7bd4f825179c685f5",
+      "last_updated": "2026-09-17T10:51:00Z"
+    }
+  ],
+  "timestamp": "2026-09-26T18:33:26.258440Z",
+  "total": 1
+}

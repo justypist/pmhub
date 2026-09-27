@@ -1,0 +1,41 @@
+{
+  "default_preview": null,
+  "enabled": true,
+  "entries": [
+    {
+      "access": {
+        "hidden": false
+      },
+      "bucket_id": "e7aed439-d5ad-40f7-9b84-c9edd4646f53",
+      "checksum": "md5:06ab53f7f0f4d3d1d1db0f33a1e4c4b1",
+      "created": "2026-06-09T07:11:26.510684+00:00",
+      "file_id": "71f5602f-a390-435f-bbc2-f01eaf153439",
+      "key": "publication_3.tar",
+      "links": {
+        "content": "https://zenodo.org/api/records/20428976/files/publication_3.tar/content",
+        "self": "https://zenodo.org/api/records/20428976/files/publication_3.tar"
+      },
+      "metadata": {},
+      "mimetype": "application/x-tar",
+      "size": 10742440960,
+      "status": "completed",
+      "transfer": {
+        "type": "L"
+      },
+      "updated": "2026-06-09T07:11:26.549837+00:00"
+    },
+    {
+      "checksum": "md5:aa",
+      "created": "2026-06-09T07:11:26Z",
+      "key": "datasource.tar",
+      "links": {
+        "content": "https://zenodo.org/api/records/20428976/files/datasource.tar/content"
+      },
+      "mimetype": "application/x-tar",
+      "size": 15332864,
+      "updated": "2026-06-09T07:11:26Z"
+    }
+  ],
+  "links": {},
+  "order": []
+}

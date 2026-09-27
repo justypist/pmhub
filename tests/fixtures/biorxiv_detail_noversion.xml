@@ -1,0 +1,20 @@
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/">
+<responseDate>2026-09-26T18:18:15+00:00</responseDate>
+<request verb="ListRecords" metadataPrefix="medRxivRaw">https://api.bioRxiv.org/oai2</request>
+<ListRecords>
+<record>
+<header>
+<identifier>oai:bioRiv.org:10.1101/2023.12.08.23299594</identifier>
+<datestamp>2023-12-09</datestamp>
+<setSpec>obstetrics and gynecology</setSpec>
+</header>
+<metadata>
+<medRxivRaw xmlns="https://api.bioriv.org/OAI/medRxivRaw/">
+<id>10.1101/2023.12.08.23299594</id>
+<title>No version block here</title>
+<published>NA</published>
+</medRxivRaw>
+</metadata>
+</record>
+</ListRecords>
+</OAI-PMH>

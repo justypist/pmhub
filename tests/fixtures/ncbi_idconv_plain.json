@@ -1,0 +1,25 @@
+{
+  "records": [
+    {
+      "doi": "10.1093/sysbio/syaf054",
+      "pmcid": "PMC12805672",
+      "pmid": 40795361,
+      "requested-id": "10.1093/sysbio/syaf054"
+    }
+  ],
+  "request": {
+    "echo": "ids=10.1093%2Fsysbio%2Fsyaf054&format=json",
+    "format": "json",
+    "ids": [
+      "10.1093/sysbio/syaf054"
+    ],
+    "idtype": "doi",
+    "showaiid": "no",
+    "versions": "no",
+    "warnings": [
+      "query param `email` is missing."
+    ]
+  },
+  "response-date": "2026-09-26 13:49:39",
+  "status": "ok"
+}

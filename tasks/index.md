@@ -21,7 +21,7 @@ cli.py      薄壳
 src/pmhub/
 ├── __init__.py
 ├── cli.py                 # 薄壳, 唯一允许 print 的模块
-├── services/              # 业务无关层 —— 一/二期只动这里
+├── services/              # 业务无关层 —— 一/二/三期只动这里
 │   ├── __init__.py
 │   ├── net.py             # 一期 00
 │   ├── ids.py             # 一期 01
@@ -34,12 +34,18 @@ src/pmhub/
 │   ├── openalex.py        # 二期 04
 │   ├── unpaywall.py       # 二期 05
 │   ├── s2.py              # 二期 06
-│   └── ...                # 三期逐个添加
-├── core/                  # 业务层 —— 三期起建
+│   ├── ncbi_api.py        # 三期 00
+│   ├── arxiv.py           # 三期 02
+│   ├── biorxiv.py         # 三期 03
+│   ├── core.py            # 三期 04
+│   ├── openaire.py        # 三期 05
+│   ├── doaj.py            # 三期 07
+│   └── scielo.py          # 三期 08
+├── core/                  # 业务层 —— 尚未开始
 │   ├── __init__.py
 │   ├── db.py
 │   └── store.py
-└── ingest/                # 业务层 —— 三期起建
+└── ingest/                # 业务层 —— 尚未开始
     └── __init__.py
 
 tests/
@@ -48,7 +54,7 @@ tests/
 └── fixtures/              # gz / json / jsonl / 种子字节等离线样本
 ```
 
-`core/` 与 `ingest/` 一/二期不建空目录 (空包会干扰覆盖率统计与 import 扫描)。
+`core/` 与 `ingest/` 至今未建空目录 (空包会干扰覆盖率统计与 import 扫描)。
 
 一期同步改的两处配置 (已落地):
 
@@ -59,6 +65,13 @@ tests/
 - **`[tool.ruff.lint.per-file-ignores]`** —— `"tests/**"` 追加了
   `D403` / `PLR0913` / `PLR2004` (测试里的 docstring 常以被测函数名开头,
   且断言里出现字面量是正常的)。
+
+三期新增的一条配置 (已落地):
+
+- **`Endpoint` 加了 `window=(limit, seconds)`** —— CORE 的
+  `10 次 / 10 分钟` 是**滑动窗口**, 令牌桶会在窗口边界放行两批, 表达不了。
+  两者互斥, `__post_init__` 里强制。`net.py` 因此在三期从 1784 涨到 3276 语句,
+  仍是 100% 覆盖 (新增的 `_SlidingWindow` 用假时钟逐个边界测)。
 
 一期实测覆盖率 **100%** (654 语句 / 166 分支)。
 
@@ -126,17 +139,51 @@ tests/
 
 | # | 任务 | service | 依赖 | 状态 |
 | --- | --- | --- | --- | --- |
-| 00 | [NCBI 查询 API](phase-3/00-ncbi-eutils.md) | `services/ncbi_api.py` | 一-00 | TODO |
-| 01 | [PubMed baseline](phase-3/01-pubmed-baseline.md) | `services/pubmed.py` | 一-00 | TODO |
-| 02 | [arXiv](phase-3/02-arxiv.md) | `services/arxiv.py` | 一-00, 一-01 | TODO |
-| 03 | [bioRxiv / medRxiv](phase-3/03-biorxiv-medrxiv.md) | `services/biorxiv.py` | 一-00, 一-01 | TODO |
-| 04 | [CORE](phase-3/04-core.md) | `services/core.py` | 一-00, 一-01 | TODO |
-| 05 | [OpenAIRE](phase-3/05-openaire.md) | `services/openaire.py` | 一-00, 一-01 | TODO |
-| 06 | [BASE](phase-3/06-base.md) | `services/base.py` | 一-00 | TODO |
-| 07 | [DOAJ](phase-3/07-doaj.md) | `services/doaj.py` | 一-00 | TODO |
-| 08 | [SciELO](phase-3/08-scielo.md) | `services/scielo.py` | 一-00, 一-01 | TODO |
-| 09 | [J-STAGE](phase-3/09-jstage.md) | `services/jstage.py` | 一-00 | TODO |
-| 10 | [Crossref](phase-3/10-crossref.md) | `services/crossref.py` | 一-00 | TODO |
+| 00 | [NCBI 查询 API](phase-3/00-ncbi-eutils.md) | `services/ncbi_api.py` | 一-00 | **DONE** |
+| 01 | [PubMed baseline](phase-3/01-pubmed-baseline.md) | `services/pubmed.py` | 一-00 | **N/A** |
+| 02 | [arXiv](phase-3/02-arxiv.md) | `services/arxiv.py` | 一-00, 一-01 | **DONE** |
+| 03 | [bioRxiv / medRxiv](phase-3/03-biorxiv-medrxiv.md) | `services/biorxiv.py` | 一-00, 一-01 | **DONE** |
+| 04 | [CORE](phase-3/04-core.md) | `services/core.py` | 一-00, 一-01 | **DONE** |
+| 05 | [OpenAIRE](phase-3/05-openaire.md) | `services/openaire.py` | 一-00, 一-01 | **DONE** |
+| 06 | [BASE](phase-3/06-base.md) | `services/base.py` | 一-00 | **N/A** |
+| 07 | [DOAJ](phase-3/07-doaj.md) | `services/doaj.py` | 一-00 | **DONE** |
+| 08 | [SciELO](phase-3/08-scielo.md) | `services/scielo.py` | 一-00, 一-01 | **DONE** |
+| 09 | [J-STAGE](phase-3/09-jstage.md) | `services/jstage.py` | 一-00 | **N/A** |
+| 10 | [Crossref](phase-3/10-crossref.md) | `services/crossref.py` | 一-00 | **N/A** |
+
+**N/A** = **已评估且不实施** (各文档的「风险与未知」一节记录了原因), 不是「待办」。
+这四项没有 `services/*.py`, 也没有测试。
+
+⚠️ **三期编号从 00 重排** —— 三期文档的标题、`tasks/index.md` 的编号都已对齐;
+`docs/sources/*.md` 与 `tasks/phase-2/*.md` 里的旧编号 (二期 13/14/15...) 是
+调研期的写法, 保留不动 —— 那些文档记录的是当时的事实, 不应回改。
+
+**三期实测覆盖率 100%** (3276 语句 / 928 分支, 1041 个测试; 其中近一半是
+`net.py` 因为新增**滑动窗口限流器**从 1784 涨到 3276)。
+
+**三期实现前的实测推翻了若干任务文档里的事实**, 逐条记在各任务的
+「实现后的实测更正」小节里, 其中影响方案的几条:
+
+- **CORE 的限额是 `10 次 / 10 分钟`, 不是文档写的「5 次 / 10 秒」** ——
+  实测响应头 `x-ratelimit-limit: 10` + `x-ratelimit-retry-after: <now+600s>`。
+  令牌桶表达不了这种形态, `net.Endpoint` 因此新增 `window=(limit, seconds)`
+  滑动窗口参数 (与 `rate` 互斥)。CORE 的路径还**必须带尾斜杠** (不带会 301)。
+- **bioRxiv 的单篇路由只认 `10.1101/` 前缀** —— 2026 年 medRxiv 新登记的两个
+  斜杠 DOI (`10.64898/...`) 在该路由上被当成 `interval`/`cursor` 而报日期格式错,
+  整体 percent-encode 则 404。这类 DOI 只能走区间遍历。
+  另外 ``/pubs/`` **只在 `api.biorxiv.org` 上有**, `api.medrxiv.org/pubs/` 404。
+- **OpenAIRE 的 Graph API 参数是 `pid` 不是 `doi`, 分页是 `page` 不是 `size`**;
+  老 REST 接口 (`/search/publications`) 在本环境**超时**, 因此不实现。
+- **arXiv 的 `resumptionToken` 不能再次 URL 编码, 且必须同时带 `verb=`** —— 两条
+  都实测过, 违反任一条都是 `badVerb`。arXiv ID 还有**旧式形态**
+  (`math.GT/0309136`, 2007 年以前), 实现原样产出不归一。
+- **DOAJ 的 API 有 1000 条硬上限** (`page > 10` → 400), 要全量必须走 OAI-PMH;
+  期刊 CSV 是 302 到**一小时后过期的** S3 预签名 URL。
+- **SciELO 的 `/article/` 未收录时返回字面量 `null`** (HTTP 200), 集合名传错
+  也一样; 老文章**只有 html 没有 pdf**。
+- **`PMC-ids.csv.gz` 之外的三期来源对 ID 图谱的贡献很不对称**: 只有 OpenAIRE
+  的 `pids` 与 DOAJ/SciELO 的 DOI **能直接接上现有图谱**; arXiv 的 `doi` 要作者
+  自愿登记, bioRxiv 的映射要靠 `/pubs/`, CORE 的 `fullText` 对匿名用户是占位串。
 
 ### 未建任务
 

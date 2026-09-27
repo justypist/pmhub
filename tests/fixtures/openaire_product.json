@@ -1,0 +1,222 @@
+{
+  "header": {
+    "maxScore": 1.0,
+    "numFound": 1,
+    "page": 1,
+    "pageSize": 1,
+    "queryTime": 9
+  },
+  "results": [
+    {
+      "authors": [
+        {
+          "fullName": "Kucsko, Georg",
+          "name": "Georg",
+          "pid": {
+            "id": {
+              "scheme": "orcid",
+              "value": "0000-0002-4189-3154"
+            },
+            "provenance": null
+          },
+          "rank": 1,
+          "surname": "Kucsko"
+        },
+        {
+          "fullName": "Maurer, Peter Christian",
+          "name": "Peter Christian",
+          "pid": {
+            "id": {
+              "scheme": "orcid",
+              "value": "0000-0001-9033-5135"
+            },
+            "provenance": null
+          },
+          "rank": 2,
+          "surname": "Maurer"
+        }
+      ],
+      "bestAccessRight": {
+        "code": "c_abf2",
+        "label": "OPEN",
+        "scheme": "http://vocabularies.coar-repositories.org/documentation/access_rights/"
+      },
+      "codeRepositoryUrl": null,
+      "contactGroups": null,
+      "contactPeople": null,
+      "container": {
+        "conferenceDate": null,
+        "conferencePlace": null,
+        "edition": null,
+        "ep": "58",
+        "iss": null,
+        "issnLinking": null,
+        "issnOnline": "1476-4687",
+        "issnPrinted": "0028-0836",
+        "name": "Nature",
+        "sp": "54",
+        "vol": "500"
+      },
+      "contributors": null,
+      "countries": [
+        {
+          "code": "US",
+          "label": "United States",
+          "provenance": null
+        }
+      ],
+      "coverages": null,
+      "dateOfCollection": null,
+      "descriptions": [
+        "Sensitive probing of temperature variations on nanometre scales is an outstanding challenge in many areas of modern science and technology. In particular, a thermometer capable of subdegree temperature resolution over a large range of temperatures as well as integration within a living system could provide a powerful new tool in many areas of biological, physical and chemical research. Possibilities range from the temperature-induced control of gene expression and tumour metabolism to the cell-selective treatment of disease and the study of heat dissipation in integrated circuits. By combining local light-induced heat sources with sensitive nanoscale thermometry, it may also be possible to engineer biological processes at the subcellular level. Here we demonstrate a new approach to nanoscale thermometry that uses coherent manipulation of the electronic spin associated with nitrogen-vacancy colour centres in diamond. Our technique makes it possible to detect temperature variations as small as 1.8 mK (a sensitivity of 9 mK Hz(-1/2)) in an ultrapure bulk diamond sample. Using nitrogen-vacancy centres in diamond nanocrystals (nanodiamonds), we directly measure the local thermal environment on length scales as short as 200 nanometres. Finally, by introducing both nanodiamonds and gold nanoparticles into a single human embryonic fibroblast, we demonstrate temperature-gradient control and mapping at the subcellular level, enabling unique potential applications in life sciences."
+      ],
+      "documentationUrls": null,
+      "embargoEndDate": null,
+      "formats": [
+        "application/pdf"
+      ],
+      "geoLocations": null,
+      "id": "doi_dedup___::f1fa2076e55135dec9460db8704912d7",
+      "indicators": {
+        "citationImpact": {
+          "citationClass": "C1",
+          "citationCount": 1779.0,
+          "impulse": 314.0,
+          "impulseClass": "C1",
+          "influence": 7.600253e-8,
+          "influenceClass": "C2",
+          "popularity": 7.182687e-7,
+          "popularityClass": "C1"
+        }
+      },
+      "instances": [
+        {
+          "license": "Springer TDM",
+          "pids": [
+            {
+              "scheme": "doi",
+              "value": "10.1038/nature12373"
+            }
+          ],
+          "publicationDate": "2013-07-31",
+          "refereed": "peerReviewed",
+          "type": "Article",
+          "urls": [
+            "https://doi.org/10.1038/nature12373"
+          ]
+        },
+        {
+          "pids": [
+            {
+              "scheme": "doi",
+              "value": "10.1038/nature12373"
+            }
+          ],
+          "refereed": "nonPeerReviewed",
+          "type": "Article",
+          "urls": [
+            "https://dash.harvard.edu/bitstream/1/12285462/1/Nanometer-Scale%20Thermometry.pdf"
+          ]
+        },
+        {
+          "alternateIdentifiers": [
+            {
+              "scheme": "doi",
+              "value": "10.1038/nature12373"
+            }
+          ],
+          "pids": [
+            {
+              "scheme": "pmid",
+              "value": "23903748"
+            },
+            {
+              "scheme": "pmc",
+              "value": "PMC4221854"
+            }
+          ],
+          "publicationDate": "2013-09-13",
+          "refereed": "nonPeerReviewed",
+          "type": "Article",
+          "urls": [
+            "https://pubmed.ncbi.nlm.nih.gov/23903748"
+          ]
+        }
+      ],
+      "isGreen": true,
+      "isInDiamondJournal": false,
+      "language": {
+        "code": "eng",
+        "label": "English"
+      },
+      "lastUpdateTimeStamp": null,
+      "mainTitle": "Nanometre-scale thermometry in a living cell",
+      "openAccessColor": "bronze",
+      "originalIds": [
+        "BFnature12373",
+        "10.1038/nature12373",
+        "50|doiboost____|f1fa2076e55135dec9460db8704912d7",
+        "od_______267::2dcffc7cb3f52c7570aa11652ecabc12",
+        "23903748",
+        "PMC4221854",
+        "50|ec_fp7_ict__::f1fa2076e55135dec9460db8704912d7",
+        "2159974629",
+        "oai:dash.harvard.edu:1/12285462",
+        "50|od______1586::5bd042d8c1c535b2bee0bec7e8b5cb41",
+        "oai:escholarship.org:ark:/13030/qt5035z3pq",
+        "50|od_______325::bd6c3c19cae774ea13aa620f41be9b8a",
+        "50|r3c4b2081b22::f1fa2076e55135dec9460db8704912d7",
+        "{8074F15E-76DD-42B0-BC38-9A67B37751BC}",
+        "50|snsf_p3_pubs::342166cb56665c07e0397e142f3fb8e1",
+        "50|base_oa_____::45f364938cf345a35ac15ff7b5fb0765",
+        "ftcdlib:oai:escholarship.org:ark:/13030/qt5035z3pq",
+        "50|base_oa_____::a4edfa13eb374c6ba8c8ca41955af902",
+        "ftharvardudash:oai:dash.harvard.edu:1/12285462"
+      ],
+      "pids": [
+        {
+          "scheme": "doi",
+          "value": "10.1038/nature12373"
+        },
+        {
+          "scheme": "pmid",
+          "value": "23903748"
+        },
+        {
+          "scheme": "pmc",
+          "value": "PMC4221854"
+        }
+      ],
+      "programmingLanguage": null,
+      "publicationDate": "2013-07-31",
+      "publiclyFunded": false,
+      "publisher": "Springer Science and Business Media LLC",
+      "size": null,
+      "sources": [
+        "Crossref",
+        "Nature",
+        "Nature, vol 500, iss 7460"
+      ],
+      "subTitle": null,
+      "subjects": [
+        {
+          "provenance": null,
+          "subject": {
+            "scheme": "keyword",
+            "value": "General Science & Technology"
+          }
+        },
+        {
+          "provenance": null,
+          "subject": {
+            "scheme": "keyword",
+            "value": "Cell Survival"
+          }
+        }
+      ],
+      "tools": null,
+      "type": "publication",
+      "version": null
+    }
+  ]
+}

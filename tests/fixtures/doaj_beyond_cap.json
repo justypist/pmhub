@@ -1,0 +1,4 @@
+{
+  "error": "You cannot access results beyond 1000 records via this API.\n    If you would like to see more results, you can download all of our data from\n    https://doaj.org/docs/public-data-dump/. You can also harvest from our OAI feed.",
+  "status": "bad_request"
+}

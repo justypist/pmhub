@@ -1,0 +1,16 @@
+{
+  "records": [],
+  "request": {
+    "echo": "",
+    "format": "json",
+    "ids": [
+      "1"
+    ],
+    "idtype": "pmid",
+    "showaiid": "no",
+    "versions": "no",
+    "warnings": []
+  },
+  "response-date": "2026-09-26 13:49:22",
+  "status": "ok"
+}
