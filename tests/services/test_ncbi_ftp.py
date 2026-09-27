@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import gzip
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -17,6 +17,7 @@ from pmhub.services.ncbi_ftp import (
     ID_LIST_PATH,
     PMC_IDS_PATH,
     PmcIdRow,
+    download_pmc_ids,
     fetch_deleted_pmids,
     fetch_id_list,
     iter_pmc_ids,
@@ -25,7 +26,11 @@ from pmhub.services.ncbi_ftp import (
 from pmhub.services.net import Endpoint, FetchError, HttpClient
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from tests.services._server import LocalServer, Routes
+
+    from pmhub.services.net import HttpTransport
 
 PMC_FIXTURE = "tests/fixtures/pmc_ids.csv.gz"
 ID_LIST_FIXTURE = "tests/fixtures/pubmed_id_list.txt.gz"
@@ -66,6 +71,31 @@ class TestPaths:
     def test_single_endpoint(self) -> None:
         """三个文件同属一个 host, 共用一个端点."""
         assert ENDPOINT == "ncbi-bulk"
+
+
+class TestDownloadPmcIds:
+    """``--online`` 用的下载入口 (在线取数与离线解析分家的落点)."""
+
+    def test_streams_to_dest_with_resume(self, tmp_path: Path) -> None:
+        """走 ``stream_to`` (断点续传), 落点是调用方给的路径."""
+
+        class Fake:
+            def __init__(self) -> None:
+                self.calls: list[tuple[str, Path, str, bool]] = []
+
+            def stream_to(
+                self, url: str, dest: Path, *, endpoint: str, resume: bool = True
+            ) -> Path:
+                self.calls.append((url, dest, endpoint, resume))
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(b"x")
+                return dest
+
+        fake = Fake()
+        dest = tmp_path / "pmc_ids.csv.gz"
+        got = download_pmc_ids(cast("HttpTransport", fake), dest)
+        assert got == dest
+        assert fake.calls == [(PMC_IDS_PATH, dest, ENDPOINT, True)]
 
 
 class TestIterPmcIds:

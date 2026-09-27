@@ -1,17 +1,24 @@
-"""ingest/pdfs: 探测 Sci-Hub 命中并下载 PDF, 回写 ``pdf_path``.
+"""ingest/pdfs: 遍历 PMID 清单, 按 DOI 直接下载 Sci-Hub 上的 PDF, 回写 ``pdf_path``.
 
-流程: ``probe`` (并发 HEAD, 走大小写梯子) → ``download`` (并发 GET, 校验魔数) →
-``write_rows`` 落 CSV。三条硬规则 (双重编码 / 大小写敏感 / 不支持 Range) 都封在
-:mod:`pmhub.services.scihub_pdf` 里, 本模块只管批量、并发与断点续跑。
+⚠️ **一遍遍历, 不再「先探测再下载」** (2026-09-27 改)。原来的两段式来自一个已经
+不成立的假设 —— 以为要先用 HEAD 筛一遍才能省下未命中那批的带宽。实测不是:
+存储主机对缺失的 DOI 回 **404 + 548 字节 nginx 错误页**, 不是完整 PDF。所以
+「直接 GET, 失败就跳过」的代价是每篇约 1 KB, 全量约 80 MB; 而为省这 80 MB 要多跑
+一整个阶段 (7 小时 + 34 万次额外请求)。
 
-⚠️ 断点续跑靠**文件系统**: 目标文件已存在且大小与 ``Content-Length`` 一致就跳过,
-不重复下载。所以重跑一遍是安全的, 且不必维护额外的状态库。
+真正的取舍在**大小写梯子**: 三级都 GET 的话, 落空的那批要下 1.41 个完整 PDF。所以
+:func:`pmhub.services.scihub_pdf.fetch_by_doi` 用 **GET 试原样那一级 → 落空才
+HEAD 补另外两级** —— 命中在原样级的 76% 一次请求直达, 其余才多花 HEAD。
+
+⚠️ **断点续跑完全靠文件系统**: 目标文件已存在且大小对得上就跳过。重跑一遍是安全的
+—— 这也是 ``pmh pdfs`` 能反复跑在同一个输出 CSV 上的原因。不必维护状态库。
 """
 
 from __future__ import annotations
 
 import csv
 import logging
+import re
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -20,7 +27,7 @@ from typing import TYPE_CHECKING
 
 from pmhub.ingest.dois import DOI_COLUMN, PDF_PATH_COLUMN, PMID_COLUMN
 from pmhub.services import scihub_pdf
-from pmhub.services.net import FetchError
+from pmhub.services.net import TransientError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -33,10 +40,16 @@ DEFAULT_WORKERS = 16
 
 REASON_NOT_IN_SCIHUB = "not_in_scihub"
 
+# DOI 里出现、但文件名里不能留的字符 (实测清单里出现过空格与 `=`):
+#   /  -> %2F   否则被当成路径分隔符 —— 实测 3 条 DOI 的 suffix 自带 /, 压成 _
+#               会与「分隔 prefix 与 suffix 的那个 /」撞名
+#   其余非 [A-Za-z0-9._-] 一律按 utf-8 字节 %XX (`%` 也在内, 自然变成 %25)
+_UNSAFE = r"[^A-Za-z0-9._-]"
+
 
 @dataclass(frozen=True, slots=True)
 class PdfRow:
-    """一条记录的处理状态 (输入 CSV 的一行 + 探测/下载结果)."""
+    """一条记录的处理状态 (输入 CSV 的一行 + 下载结果)."""
 
     pmid: str
     doi: str
@@ -72,12 +85,36 @@ class PdfReport:
         return max(0, self.with_doi - self.hit)
 
 
+@dataclass(frozen=True, slots=True)
+class FetchStats:
+    """一轮抓取的产出: 落盘总字节数与**本轮新下**的篇数.
+
+    这两个都要在抓取**过程中**数 —— 调用方在抓完后从 CSV 数不出来: 输入 CSV 可能
+    根本没有 ``pdf_path`` 列, 于是「本来就有文件」的那些也会被算成新下的。
+    """
+
+    bytes: int
+    new: int
+
+
+@dataclass(frozen=True, slots=True)
+class Progress:
+    """一轮处理的进度回调. ``None`` 的字段表示不需要这个事件.
+
+    给 CLI 画进度条用 —— 库代码自己不画. ⚠️ 回调在**锁内**被调用, 必须轻量。
+    """
+
+    hit: Callable[[PdfRow], None] | None = None
+    miss: Callable[[PdfRow], None] | None = None
+    failed: Callable[[PdfRow], None] | None = None
+
+
 def read_rows(path: Path) -> list[PdfRow]:
     """读输入 CSV.
 
     ⚠️ 认 ``pmid`` / ``doi`` **两列都要**, 但 ``doi`` 缺失只当作空值 (那时整行会被
-    探测跳过)。光有 pmid 没有 doi 的输入是**上一步没跑完**, 不是错误 —— 报告里
-    会用 ``with_doi`` 把它显出来。
+    跳过)。光有 pmid 没有 doi 的输入是**上一步没跑完**, 不是错误 —— 报告里会用
+    ``with_doi`` 把它显出来。
 
     ``pdf_path`` 已存在的行会把路径读回来, 这样 ``pmh pdfs`` 可以反复跑在同一个
     文件上而不丢已有结果。
@@ -111,101 +148,93 @@ def _existing(raw: object) -> Path | None:
     return path if path.is_file() else None
 
 
-@dataclass(frozen=True, slots=True)
-class Progress:
-    """一轮处理的进度回调. ``None`` 的字段表示不需要这个事件.
-
-    给 CLI 画进度条用 —— 库代码自己不画。⚠️ 回调在**锁内**被调用, 必须轻量。
-    """
-
-    hit: Callable[[PdfRow], None] | None = None
-    miss: Callable[[PdfRow], None] | None = None
-    done: Callable[[PdfRow, int], None] | None = None
+def select_all(rows: Sequence[PdfRow], limit: int | None) -> list[PdfRow]:
+    """要处理的行: 有 DOI 且**还没有落盘文件** —— 给 CLI 预告总数画进度条用."""
+    todo = [row for row in rows if row.doi and row.path is None]
+    return todo if limit is None else todo[:limit]
 
 
-def probe_all(
+def fetch_all(  # noqa: PLR0913 (入口: 参数平级, 不合并成对象)
     http: HttpTransport,
+    root: Path,
     rows: Sequence[PdfRow],
     *,
     workers: int = DEFAULT_WORKERS,
     limit: int | None = None,
     progress: Progress | None = None,
-) -> tuple[list[PdfRow], dict[str, scihub_pdf.PdfRef]]:
-    """并发探测, 返回 (处理后的行, PMID -> 命中引用).
+) -> tuple[list[PdfRow], FetchStats]:
+    """遍历一遍: 边下边落盘, 返回 (处理后的行, 本轮产出统计).
 
-    ⚠️ 探测失败 (403 / 429 / 5xx) **记成 ``probe_error``**, 不记成「没有」 ——
-    把「没问到」混成「没有」会让报告失真, 也掩盖了被限流这件事。
+    单条失败 (网络抖动、被限流、下到的不是 PDF) 只标 ``reason``, 不让整批停 —— 但
+    **不吞原因**: 日志里有完整上下文, 报告里也把 errors 单独计数。
+
+    ⚠️ 硬错误**不写文件**: 下到一半断掉的 ``.part`` 留在原地由 ``stream_to`` 续传,
+    而校验失败 (魔数不对 / 超限) 的成品会被 :func:`pmhub.services.scihub_pdf.fetch`
+    删掉, 于是重跑时它会被重新尝试, 而不是被当成「已完成」永久跳过。
     """
     hooks = progress or Progress()
-    todo = _select(rows, limit)
-    hits: dict[str, scihub_pdf.PdfRef] = {}
+    todo = select_all(rows, limit)
     by_pmid: dict[str, PdfRow] = {row.pmid: row for row in todo}
     lock = threading.Lock()
+    state = {"bytes": 0, "new": 0}
 
     def run(row: PdfRow) -> None:
-        outcome = _probe_one(http, row)
-        with lock:
-            by_pmid[row.pmid] = outcome.row
-            if outcome.ref is not None:
-                hits[row.pmid] = outcome.ref
-                if hooks.hit is not None:
-                    hooks.hit(outcome.row)
-            elif hooks.miss is not None:
-                hooks.miss(outcome.row)
-
-    _map(run, todo, workers)
-    return [by_pmid.get(row.pmid, row) for row in rows], hits
-
-
-def download_all(  # noqa: PLR0913 (http/root/rows/hits 是平级的输入, 不合并成对象)
-    http: HttpTransport,
-    root: Path,
-    rows: Sequence[PdfRow],
-    hits: dict[str, scihub_pdf.PdfRef],
-    *,
-    workers: int = DEFAULT_WORKERS,
-    progress: Progress | None = None,
-) -> tuple[list[PdfRow], int]:
-    """并发下载命中的记录; 返回 (处理后的行, 落盘总字节数).
-
-    ``hits`` 里没有的 PMID 原样带过 (没命中或没探测过)。
-    """
-    done = (progress or Progress()).done
-    todo = [row for row in rows if row.pmid in hits and row.path is None]
-    by_pmid: dict[str, PdfRow] = {row.pmid: row for row in rows}
-    lock = threading.Lock()
-    state = {"bytes": 0}
-
-    def run(row: PdfRow) -> None:
-        ref = hits[row.pmid]
-        dest = pdf_dest(root, row.pmid, row.doi)
+        dest = pdf_dest(root, row.doi)
+        # 磁盘上本来就有 = 不是本轮下的 (输入 CSV 里可能没有 pdf_path 列, 所以不能
+        # 只看 row.path, 得看文件本身)
+        fresh = not dest.exists()
         try:
-            scihub_pdf.fetch(http, ref, dest)
-        except FetchError as exc:
+            ref = scihub_pdf.fetch_by_doi(http, row.doi, dest)
+        except TransientError as exc:
             logger.warning("%s: %s", row.pmid, exc)
             with lock:
-                by_pmid[row.pmid] = _replace(row, reason=f"download_error: {exc}")
-                if done is not None:
-                    done(row, 0)
+                by_pmid[row.pmid] = _replace(row, reason=f"fetch_error: {exc}")
+                _note(hooks.failed, by_pmid[row.pmid])
+            return
+        if ref is None:
+            with lock:
+                by_pmid[row.pmid] = _replace(row, reason=REASON_NOT_IN_SCIHUB)
+                _note(hooks.miss, by_pmid[row.pmid])
             return
         size = dest.stat().st_size
         with lock:
             by_pmid[row.pmid] = _replace(row, path=dest, size=size)
             state["bytes"] += size
-            if done is not None:
-                done(row, size)
+            if fresh:
+                state["new"] += 1
+            _note(hooks.hit, by_pmid[row.pmid])
 
     _map(run, todo, workers)
-    return [by_pmid[row.pmid] for row in rows], state["bytes"]
+    return [by_pmid.get(row.pmid, row) for row in rows], FetchStats(
+        bytes=state["bytes"], new=state["new"]
+    )
 
 
-def pdf_dest(root: Path, pmid: str, doi: str) -> Path:
-    """落盘路径: ``<root>/<pmid>/<doi slug>.pdf``.
+def _note(hook: Callable[[PdfRow], None] | None, row: PdfRow) -> None:
+    """回调是可选的三件套, 统一在这里挡一下 None."""
+    if hook is not None:
+        hook(row)
 
-    用 PMID 分目录而不是用 DOI: DOI 里有 ``/`` ``(`` ``)`` ``%``, 当路径要转义,
-    而且大小写敏感会让同一篇出现两个文件名。
+
+def pdf_dest(root: Path, doi: str) -> Path:
+    """落盘路径: ``<root>/<doi slug>.pdf``.
+
+    ⚠️ **按 DOI 平铺, 不建 PMID 目录, 也不把 PMID 放进文件名**。DOI 已经在输出
+    CSV 的 ``doi`` 列里、PMID 在 ``pmid`` 列里, 两者一一对应; 路径再重复一遍只
+    会让文件名变长 (实测 DOI 最长 75 字符, slug 最长 105), 且同一篇的路径会被 DOI
+    的大小写差异拆成两个。
+
+    ⚠️ slug 里的 ``/`` 转成 ``%2F`` 而不是 ``_``: 实测清单里有 3 条 DOI 的 suffix
+    自带 ``/`` (如 ``10.1002/(SICI)1097-0142(19980801)83:3<489::AID-CNCR9>3.0.CO;2-4``),
+    若与「分隔 prefix 与 suffix 的那个 ``/``」都压成 ``_``, 两者会撞名。
     """
-    return root / _slug(pmid) / f"{_slug(doi)}{scihub_pdf.DOWNLOAD_SUFFIX}"
+    return root / f"{_slug(doi)}{scihub_pdf.DOWNLOAD_SUFFIX}"
+
+
+def existing_file(root: Path, doi: str) -> Path | None:
+    """已有结果里有没有这篇 (按磁盘上的实际文件判断, 不信任输入 CSV 的路径列)."""
+    dest = pdf_dest(root, doi)
+    return dest if dest.is_file() else None
 
 
 def write_rows(path: Path, rows: Sequence[PdfRow]) -> Path:
@@ -239,7 +268,7 @@ def report(
         downloaded=len(with_pdf) if downloaded is None else downloaded,
         bytes=sum(_size_of(path) for path in (row.path for row in with_pdf) if path),
         not_in_scihub=sum(1 for row in rows if row.reason == REASON_NOT_IN_SCIHUB),
-        errors=sum(1 for row in rows if row.reason.startswith(("probe_error", "download_error"))),
+        errors=sum(1 for row in rows if row.reason.startswith("fetch_error")),
     )
 
 
@@ -249,35 +278,6 @@ def _size_of(path: Path) -> int:
         return path.stat().st_size
     except OSError:
         return 0
-
-
-@dataclass(frozen=True, slots=True)
-class _Outcome:
-    """一次探测的结果."""
-
-    row: PdfRow
-    ref: scihub_pdf.PdfRef | None
-
-
-def _probe_one(http: HttpTransport, row: PdfRow) -> _Outcome:
-    try:
-        ref = scihub_pdf.probe_doi(http, row.doi)
-    except FetchError as exc:
-        return _Outcome(row=_replace(row, reason=f"probe_error: {exc}"), ref=None)
-    if ref is None:
-        return _Outcome(row=_replace(row, reason=REASON_NOT_IN_SCIHUB), ref=None)
-    return _Outcome(row=row, ref=ref)
-
-
-def _select(rows: Sequence[PdfRow], limit: int | None) -> list[PdfRow]:
-    """要探测的行: 有 DOI 且**还没有落盘文件**.
-
-    已经有文件的跳过探测 —— 否则重跑一轮会白白重打一遍 HEAD。``limit`` 作用在
-    跳过的筛选**之后**, 所以 ``--limit 100`` 是「再处理 100 条」而不是「只看前
-    100 条」, 这正是分批推进时想要的行为。
-    """
-    todo = [row for row in rows if row.doi and row.path is None]
-    return todo if limit is None else todo[:limit]
 
 
 def _map(run: Callable[[PdfRow], None], rows: Sequence[PdfRow], workers: int) -> None:
@@ -300,8 +300,19 @@ def _replace(row: PdfRow, *, path: Path | None = None, size: int = 0, reason: st
 
 
 def _slug(text: str) -> str:
-    keep = [ch if (ch.isalnum() or ch in "._-") else "_" for ch in text.strip()]
-    return "".join(keep).strip("._") or "unknown"
+    """DOI -> 文件名安全的 slug (保留大小写, 见 :func:`pdf_dest`).
+
+    一遍扫描, 不做事后替换 —— ``%`` 本来就不在安全集里, 会被自然转成 ``%25``;
+    只有 ``/`` 需要特判成 ``%2F`` (它不能压成 ``_``, 见 :func:`pdf_dest`)。
+    """
+    return re.sub(_UNSAFE, _escape_char, text.strip())
+
+
+def _escape_char(match: re.Match[str]) -> str:
+    char = match.group()
+    if char == "/":
+        return "%2F"
+    return "".join(f"%{byte:02X}" for byte in char.encode())
 
 
 def _text(raw: object) -> str:

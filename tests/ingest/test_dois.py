@@ -200,12 +200,24 @@ class TestLoadIndex:
 class TestFetchMissing:
     """``--online`` 时补下缺的那份."""
 
-    def test_downloads_when_nothing_is_cached(self, tmp_path: Path) -> None:
+    def test_downloads_when_nothing_is_cached(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """两份都不在时全下."""
-        fake = FakeTransport()
-        fake.bulk = b"fake"
-        assert len(dois.fetch_missing(as_transport(fake), tmp_path)) == 2
-        assert len(fake.streams) == 2
+        written: list[str] = []
+
+        def fake_ncbi(_http: object, dest: Path) -> Path:
+            written.append(dois.NCBI_FILE)
+            return write_bulk(dest, [("1", "10.1/a")])
+
+        def fake_epmc(_http: object, dest: Path) -> Path:
+            written.append(dois.EPMC_FILE)
+            return write_bulk(dest, [], ncbi=False)
+
+        monkeypatch.setattr("pmhub.ingest.dois.ncbi_ftp.download_pmc_ids", fake_ncbi)
+        monkeypatch.setattr("pmhub.ingest.dois.europepmc.download_id_mappings", fake_epmc)
+        assert len(dois.fetch_missing(as_transport(FakeTransport()), tmp_path)) == 2
+        assert written == [dois.NCBI_FILE, dois.EPMC_FILE]
 
     def test_only_downloads_the_missing_one(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -232,9 +244,17 @@ class TestFetchMissing:
         assert dois.fetch_missing(as_transport(fake), tmp_path) == ()
         assert fake.streams == []
 
-    def test_creates_the_cache_dir(self, tmp_path: Path) -> None:
+    def test_creates_the_cache_dir(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         """缓存目录不存在时建出来."""
         target = tmp_path / "nested" / "data"
+        monkeypatch.setattr(
+            "pmhub.ingest.dois.ncbi_ftp.download_pmc_ids",
+            lambda _http, dest: write_bulk(dest, []),
+        )
+        monkeypatch.setattr(
+            "pmhub.ingest.dois.europepmc.download_id_mappings",
+            lambda _http, dest: write_bulk(dest, [], ncbi=False),
+        )
         dois.fetch_missing(as_transport(FakeTransport()), target)
         assert target.is_dir()
 

@@ -5,7 +5,7 @@
 >
 > ⚠️ **实现与原设计有四处不同**, 见 §9: 命令拆成 ``pmh dois`` + ``pmh pdfs``;
 > 产出只有一份三列 CSV (没有 report.json / missing.csv); — 没有 ``--stage``,
-> 改用 ``--probe-only``; 不建 ``core/`` 所以没有 ``pmh db init``。
+> 改成两条命令; 不建 ``core/`` 所以没有 ``pmh db init``。
 
 ## 1. 目标
 
@@ -21,7 +21,7 @@ pmh fetch-pdfs --input data/xxx.xlsx --sheet "无全文PMID List" --column pmid
 
 - 子命令 `pmh db init` / `pmh resolve <id>` / `pmh stats`
 - 子命令 `pmh fetch-pdfs` (主命令)
-- 阶段化执行 + 每阶段可单独重跑: `--stage ids|probe|download|all`
+- 阶段化执行: `pmh dois` / `pmh pdfs` 两条命令, 各自可反复重跑
 - 断点续跑: 默认跳过已完成项, `--force` 才重来
 - 产出: PDF 目录 + `report.json` + `missing.csv`
 - **Dry-run**: `--dry-run` 只探测不下载
@@ -53,7 +53,7 @@ class PipelineReport:
     doi_found: int
     no_doi: int
     suspect: int
-    probed: int
+    fetched: int
     hits: int
     downloaded: int
     bytes: int
@@ -73,7 +73,7 @@ pmh resolve <id> [--json]
 pmh stats
 
 pmh fetch-pdfs --input <xlsx> [--sheet NAME] [--column NAME]
-               [--stage all|ids|probe|download]
+               [--limit N] [-j N]
                [--db PATH] [--pdf-root DIR]
                [--workers N] [--limit N] [--dry-run] [--force]
 ```
@@ -91,8 +91,8 @@ pmh fetch-pdfs --input <xlsx> [--sheet NAME] [--column NAME]
 ```
 stage ids       读 PMID 清单 -> 解析 DOI (只读 data/ 下的两份全量文件, 不查 API)
                     -> 写 pmid,doi,doi_source 三列
-stage probe     doi 非空的 -> 大小写梯子 HEAD
-                    -> 命中下载, 未命中留空
+stage fetch     doi 非空的 -> GET 原样那一级, 落空才 HEAD 补小写/大写两级
+                    -> 命中落盘并回写 pdf_path, 未命中留空
 stage download  holding 里 status='hit' 且未下载的 -> GET 落盘
                     -> 校验 %PDF- 魔数 -> 写 pdf_file (path/size/sha256)
                     -> 失败写 status='error' 并保留原因
@@ -106,27 +106,33 @@ stage download  holding 里 status='hit' 且未下载的 -> GET 落盘
 ### 落盘布局
 
 ```
-/mnt/asset/pmhub/pdfs/<pmid>/<doi-slug>.pdf
+/mnt/asset/pmhub/pdfs/<doi-slug>.pdf
 ```
 
-⚠️ 用 PMID 分目录而不是 DOI:
+⚠️ **按 DOI 平铺** (2026-09-27 改; 原设计是 `<pmid>/<doi-slug>.pdf`)。PMID 不再
+进路径 —— 它在输出 CSV 的 `pmid` 列里, 与 `doi` 列一一对应, 路径里再重复一遍只
+让文件名变长 (实测 slug 最长 105 字符)。
 
-- DOI 含 `/`、`(`、`)`、`%`, 当路径要转义, 且大小写问题会渗进文件系统
-- 一个 PMID 只对应一篇, 不会撞
-- 排查问题时人是拿 PMID 找的
+slug 的转义规则是**非 `[A-Za-z0-9._-]` 一律按 utf-8 字节 `%XX`**, 其中:
 
-`doi-slug` 只做展示, 用 `re.sub(r"[^A-Za-z0-9._-]", "_", doi)`, 不参与唯一性判定。
+- `/` -> `%2F` **而不是 `_`**: 实测清单里有 3 条 DOI 的 suffix 自带 `/`
+  (如 `10.1002/(SICI)1097-0142(19980801)83:3<489::AID-CNCR9>3.0.CO;2-4`),
+  压成 `_` 会与「分隔 prefix 与 suffix 的那个 `/`」撞名
+- `%` 自然变成 `%25` (它不在安全集里), 不需要特判
+- 空格与 `=` 也实测出现过 (`10.3129/can j ophthalmol.06-096`)
+
+大小写**原样保留** —— 与存储主机的要求一致 (见 [01](01-scihub-pdf.md))。
 
 ### 并发
 
 | 阶段 | 并发 | 依据 |
 | --- | --- | --- |
 | ids | 0 (不联网) | 只读本地全量文件, 见 [03](03-ingest.md) |
-| probe | **32** | 实测拐点, 23 req/s |
-| download | **32** | 实测 17 MB/s, 64 反而退化 |
+| fetch | **32** | 实测拐点, 23 req/s 探测 / 17 MB/s 下载 (64 反而退化) |
 
-⚠️ **下载必须 `resume=False`** —— 存储主机不实现 Range (见 01 §4)。
-传 `resume=True` 会在大文件上反复重下全量。
+⚠️ **下载路径必须 `resume=False`** —— 存储主机不实现 Range (见 01 §4), 续传模式会
+让大文件在每次重试时重下全量。唯一的例外是 ``fetch_by_doi`` 的试错路径 (那里的
+大小与存在性都还不知道), 它传 ``resume=True`` 让 ``stream_to`` 自己兜。
 
 ### 写库串行
 
@@ -141,9 +147,8 @@ SQLite 的 WAL 是「多读单写」。
 {
   "input": {"file": "...", "sheet": "...", "column": "..."},
   "pmids": {"total": 733061, "doi_found": 704311, "no_doi": 28750},
-  "probe": {"tried": 704000, "hit": 625283, "miss": 78717,
-            "variant_hist": {"0": 558000, "1": 62000, "2": 5283}},
-  "download": {"done": 625283, "bytes": 560000000000, "errors": 12},
+  "fetch": {"tried": 704000, "hit": 625283, "miss": 78717, "new": 625283,
+            "bytes": 560000000000, "errors": 12},
   "by_source": {"ncbi-pmc-ids": 146747, "europepmc": 557564},
   "by_pmid_bucket": {
     "lt5M":      {"count": 30496,  "doi": 21713,  "hit": 21105},
@@ -209,13 +214,14 @@ pmid,reason,detail
 - ``pmh dois`` 跑一次就够了, ``pmh pdfs`` 可能要跑好几轮 (分批、补跑)
 - 各自的 CLI 测试能直接驱动整条流水线, 不必真的起进程
 
-等价于 ``--stage`` 的是 ``pmh pdfs --probe-only`` (只探测不下载)。
+⚠️ ``--probe-only`` 已随「一遍遍历」的改造**去掉** —— 没有独立的探测阶段了
+(见 [README](README.md)「偏离 7」)。要只探不下, 用 ``--limit 0``。
 
 ### 差异 2: 产出只有一份三列 CSV
 
 ``report.json`` / ``missing.csv`` 都没做。产出是 ``pmid,doi,pdf_path`` 三列 ——
 这正是需求方要的形态。「哪些没下到」= ``pdf_path`` 为空; 「为什么」= 日志里的
-``reason`` (``not_in_scihub`` / ``probe_error`` / ``download_error``)。
+``reason`` (``not_in_scihub`` / ``fetch_error``)。
 ``pmh stats`` 补上汇总 (总数 / 有 DOI / 有 PDF / 体积 / 缺口 / 错误)。
 
 ### 差异 3: 不做 `pmh db init` / `pmh resolve`
@@ -235,11 +241,15 @@ pmid,reason,detail
 
 | 阶段 | 量 | 速率 | 估算 |
 | --- | --- | --- | --- |
-| ids | 733k / 200 = 3.7k 请求 | 3 req/s | ~21 min |
-| probe | ~87 万次 HEAD | 23 req/s | **~10.5 h** |
-| download | 62.5 万篇 / 0.56 TB | 17 MB/s | **~10.2 h** |
+| ids | 扫两份 gz | — | **80 s** (实测) |
+| fetch | 约 77 万次请求 (GET + HEAD) | ~23 req/s | **~9 h** |
+| 其中下载 | 62.5 万篇 / 0.56 TB | 17 MB/s | **~9 h** |
 
-合计约 **21 小时**。建议**先 `--limit 5000` 跑通全流程再全量**。
+合计约 **9 小时** (请求速率与带宽两个瓶颈大致重叠, 取大的那个)。建议**先
+`--limit 5000` 跑通全流程再全量**。
+
+⚠️ 这套估算是「两段式」被推翻后重算的: 旧版合计 ~21 小时 (ids 21 min + probe
+10.5 h + download 10.2 h), 且磁盘要等到第 11 小时才开始涨。
 
 ⚠️ 磁盘: 0.56 TB 落在 `/mnt/asset` (剩 2.1T)。**规划按 1 TB 留余量**,
 并在启动时检查剩余空间 (不够就拒绝启动而不是下到一半爆盘)。

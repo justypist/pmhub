@@ -56,7 +56,6 @@ class FakeTransport:
         self.streams: list[str] = []
         self.json: dict[str, Any] = {}
         self.json_default: Any = {}
-        self.bulk: bytes = b""
 
     def add_pdf(self, doi: str, body: bytes) -> FakeTransport:
         """注册一个命中的 PDF (键是 DOI, 内部转成 URL)."""
@@ -73,10 +72,18 @@ class FakeTransport:
         return HeadInfo(url=url, exists=True, size=len(body), content_type="application/pdf")
 
     def stream_to(self, url: str, dest: Path, *, endpoint: str, resume: bool = True) -> Path:  # noqa: ARG002
-        """把注册的字节写到 dest (PDF 走 ``pdfs``, 全量文件走 ``bulk``)."""
+        """把注册的字节写到 dest; 没登记就抛 ``NotFound`` (与真源侧的 404 一致).
+
+        ⚠️ 必须是 ``NotFound`` 而不是 ``KeyError`` —— ``scihub_pdf.fetch_by_doi``
+        靠「GET 回 404」判断这篇不存在, 抛别的异常会把整批带崩。
+        """
         self.streams.append(url)
+        body = self.pdfs.get(url)
+        if body is None:
+            msg = "not found"
+            raise NotFound(msg, url=url, status=404)
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(self.pdfs.get(url, self.bulk))
+        dest.write_bytes(body)
         return dest
 
     def get_json(self, url: str, *, endpoint: str) -> Any:  # noqa: ARG002

@@ -53,15 +53,26 @@ __all__ = [
     "ENDPOINT",
     "MAX_PDF_BYTES",
     "PDF_MAGIC",
+    "NotAPdf",
     "PdfRef",
     "doi_variants",
     "fetch",
+    "fetch_by_doi",
     "is_pdf",
     "pdf_path",
     "pdf_url",
     "probe",
     "probe_doi",
 ]
+
+
+class NotAPdf(FetchError):  # noqa: N818 (名字是判据, 不是错误类型描述)
+    """下回来的 body 不是 PDF (魔数不对 / 空 / 超限).
+
+    单独成一类是因为它**不是「没问到」而是「没有」** —— 存储主机有些缺失的 DOI 会
+    回落成 HTML 错误页并回 200, 与 :func:`probe` 判「不是 PDF 就当没有」是同一个
+    语义。试错路径 (:func:`fetch_by_doi`) 要把它当 miss 而不是硬错误。
+    """
 
 
 @dataclass(frozen=True, slots=True)
@@ -181,20 +192,23 @@ def is_pdf(head: bytes) -> bool:
     return head.startswith(PDF_MAGIC)
 
 
-def fetch(
+def fetch(  # noqa: PLR0913 (取数入口: 参数平级, 不合并成对象)
     http: HttpTransport,
     ref: PdfRef,
     dest: Path,
     *,
     max_bytes: int = MAX_PDF_BYTES,
     endpoint: str = ENDPOINT,
+    resume: bool = False,
 ) -> Path:
     """把命中的 PDF 下到 ``dest``, 并校验魔数.
 
     ``dest`` 已存在且大小与 ``ref.size`` 一致时直接返回 (断点续跑的常态)。
 
-    ⚠️ 一律 ``resume=False`` —— 存储主机不实现 Range, 续传模式会让大文件
-    (实测最大 51 MB) 在每次重试时重下全量。
+    ⚠️ ``resume`` 默认 ``False`` —— 在**已知 ref** 的路径上必须如此: 存储主机不实现
+    Range, 续传模式会让大文件 (实测最大 51 MB) 在每次重试时重下全量。只有
+    :func:`fetch_by_doi` 的试错路径才传 ``True`` (那里的 ``ref`` 是猜的, 断点续传
+    由 ``stream_to`` 自己兜)。
 
     Args:
         http: 传输层客户端.
@@ -202,6 +216,7 @@ def fetch(
         dest: 落盘路径.
         max_bytes: 硬上限, 超过就删掉并抛错.
         endpoint: 端点名.
+        resume: 是否允许断点续传 (只给试错路径用).
 
     Returns:
         写好的 ``dest``.
@@ -213,10 +228,98 @@ def fetch(
         logger.debug("%s: already downloaded", dest)
         return dest
     dest.parent.mkdir(parents=True, exist_ok=True)
-    http.stream_to(ref.url, dest, endpoint=endpoint, resume=False)
+    http.stream_to(ref.url, dest, endpoint=endpoint, resume=resume)
     if not _valid(dest, max_bytes=max_bytes):
         raise _invalid(ref)
     return dest
+
+
+def fetch_by_doi(  # noqa: PLR0913 (取数入口: 参数平级, 不合并成对象)
+    http: HttpTransport,
+    doi: str,
+    dest: Path,
+    *,
+    host: str = "",
+    max_bytes: int = MAX_PDF_BYTES,
+    endpoint: str = ENDPOINT,
+) -> PdfRef | None:
+    """按 DOI 直接下载: **GET 先试原样那一级, 落空才用 HEAD 走梯子**.
+
+    这是「一次遍历」的入口 —— 调用方不必先探测再下载。
+
+    ⚠️ **为什么要 GET-then-HEAD, 而不是三级都 GET**: HEAD 只回响应头 (约 1 KB),
+    GET 回整个 body (实测均值 0.9 MB)。命中的 76% 落在原样那一级, 所以 GET 直达
+    让这 76% 省掉一整次请求; 而落空的那批仍然用 HEAD 试另外两级, 不会把三个变体
+    各下一遍 (那也是 1.41 个完整 PDF 的浪费)。
+
+    ⚠️ 与 :func:`probe` 的判据**必须一致**: 200 但不是 PDF 也当「没有」。存储主机
+    对缺失的 DOI 回 404 + 548 字节 nginx 错误页, 所以要靠状态码与 Content-Type
+    两重判断, 不能只看「下载成功」。
+
+    Args:
+        http: 传输层客户端.
+        doi: 原始大小写的 DOI.
+        dest: 落盘路径.
+        host: 存储主机 (留空用端点上的 origin).
+        max_bytes: 硬上限, 超过就删掉并当作「没有」.
+        endpoint: 端点名.
+
+    Returns:
+        命中时返回 :class:`PdfRef` (``variant`` 是命中的那一级), 否则 ``None``.
+
+    Raises:
+        FetchError: 硬错误 (403 / 429 / 5xx) 或写盘后的校验失败。
+    """
+    for variant, candidate in enumerate(doi_variants(doi)):
+        url = pdf_url(candidate, host=host)
+        if variant == 0:
+            landed = _try_download(http, doi, url, dest, max_bytes=max_bytes, endpoint=endpoint)
+        elif _probe_one(http, _Attempt(doi, candidate, variant, host, endpoint)) is not None:
+            landed = _download_ref(http, PdfRef(doi, url, None, variant), dest, max_bytes, endpoint)
+        else:
+            continue
+        if landed is not None:
+            return landed
+    return None
+
+
+def _try_download(  # noqa: PLR0913 (入口函数的参数平级, 不合并成对象)
+    http: HttpTransport,
+    doi: str,
+    url: str,
+    dest: Path,
+    *,
+    max_bytes: int,
+    endpoint: str,
+) -> PdfRef | None:
+    """GET 试一次. 落到盘上且校验通过才算命中; 其余情形返回 ``None``.
+
+    ``fetch`` 的重试会复用留下的 ``.part`` —— 那一半是它自己写的, 内容正确; 若是
+    上一轮的残留, 魔数校验会把它拦下。
+    """
+    ref = PdfRef(doi=doi, url=url, size=None, variant=0)
+    try:
+        fetch(http, ref, dest, max_bytes=max_bytes, endpoint=endpoint, resume=True)
+    except NotFound, NotAPdf:
+        return None
+    except FetchError as exc:
+        _ensure_soft(exc, url)
+        return None
+    if not _valid(dest, max_bytes=max_bytes):
+        return None
+    return PdfRef(doi=doi, url=url, size=dest.stat().st_size, variant=0)
+
+
+def _download_ref(
+    http: HttpTransport,
+    ref: PdfRef,
+    dest: Path,
+    max_bytes: int,
+    endpoint: str,
+) -> PdfRef:
+    """HEAD 已经确认过存在, 这里只负责取回来 (失败直接抛)."""
+    fetch(http, ref, dest, max_bytes=max_bytes, endpoint=endpoint)
+    return PdfRef(ref.doi, ref.url, dest.stat().st_size, ref.variant)
 
 
 def _probe_one(http: HttpTransport, where: _Attempt) -> PdfRef | None:
@@ -279,6 +382,6 @@ def _valid(dest: Path, *, max_bytes: int) -> bool:
     return True
 
 
-def _invalid(ref: PdfRef) -> FetchError:
+def _invalid(ref: PdfRef) -> NotAPdf:
     msg = "downloaded body is not a PDF"
-    return FetchError(msg, url=ref.url)
+    return NotAPdf(msg, url=ref.url)

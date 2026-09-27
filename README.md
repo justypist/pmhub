@@ -21,18 +21,18 @@ uv run pmh --help
 输入是一份带 `pmid` 列的 CSV, 输出是同样行数、多出 `doi` 与 `pdf_path` 两列的 CSV。
 
 ```bash
-# 1. 补 DOI (先问 NCBI ID Converter, 没拿到的走 Europe PMC 兜底)
-uv run pmh dois -i data/pmids.csv -o data/withdoi.csv --email pmhub@mail.typist.cc
+# 1. 补 DOI (只读 data/ 下两份提前下好的全量文件, 不查 API)
+uv run pmh dois -i data/pmids.csv -o data/withdoi.csv
 
-# 2. 在 Sci-Hub 上探测并下载 PDF, 回写 pdf_path
+# 2. 按 DOI 下载 Sci-Hub 上的 PDF, 回写 pdf_path
 uv run pmh pdfs -i data/withdoi.csv -o data/result.csv -d /mnt/asset/pmhub/pdfs -j 32
 
 # 3. 看汇总
 uv run pmh stats -i data/result.csv
 ```
 
-两条命令都**可反复重跑**: `pdf_path` 已填的行会被跳过, 已下载的文件不会被重下。
-所以中断后直接再跑一遍即可续上, 也可以用 `--limit N` 分批推进。
+两条命令都**可反复重跑**: 已落盘的 PDF 不会被重下, 也不会重新发请求 —— 中断后
+直接再跑一遍即可续上, 也可以用 `--limit N` 分批推进。
 
 | 选项 | 说明 |
 | --- | --- |
@@ -41,7 +41,10 @@ uv run pmh stats -i data/result.csv
 | `-d` / `--pdf-dir` | PDF 落盘根目录 (`pmh pdfs`) |
 | `-j` / `--workers` | 并发数 (默认 16; 实测 32 是吞吐拐点) |
 | `--limit N` | 只处理 N 条 (跳过已完成的之后) |
-| `--probe-only` | 只探测不下载 |
+| `--online` | `pmh dois`: 补下缺失的全量文件 (两份共 586 MiB), 默认只读本地 |
+
+`pmh dois` 需要 `data/pmc_ids.csv.gz` 与 `data/epmc_id_mapping.csv.gz`; 缺了会报错
+而不是静默给出空结果 —— 加 `--online` 下载。
 
 ⚠️ **磁盘**: 全量约 62 万篇 / 0.56 TB, 请落在 `/mnt/asset` (项目盘只剩 807G)。
 不要写 `/tmp` —— 它是 tmpfs, 占内存。

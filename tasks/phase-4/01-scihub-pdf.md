@@ -55,16 +55,20 @@ def doi_variants(doi: str) -> tuple[str, ...]:
 def probe(http: HttpTransport, doi: str, *, host: str = DEFAULT_STORAGE_HOST) -> PdfRef | None:
     """HEAD 探测; 不存在返回 None, 存在返回 PdfRef."""
 
-def fetch_pdf(
+def fetch(
     http: HttpTransport, ref: PdfRef, dest: Path, *, host: str = DEFAULT_STORAGE_HOST
 ) -> Path:
-    """下载到 dest, 校验以 %PDF- 开头; 魔数不对则删除并抛错."""
+    """下载到 dest, 校验以 %PDF- 开头; 魔数不对则删除并抛 NotAPdf."""
 
-def iter_probe(
-    http: HttpTransport, dois: Iterable[str], *, host: str = DEFAULT_STORAGE_HOST
-) -> Iterator[tuple[str, PdfRef | None]]:
-    """批量探测, 保持输入对的顺序 (并发由 HttpClient 的 max_in_flight 管)."""
+def fetch_by_doi(
+    http: HttpTransport, doi: str, dest: Path, *, host: str = DEFAULT_STORAGE_HOST
+) -> PdfRef | None:
+    """一遍遍历的入口: GET 试原样那一级, 落空才 HEAD 补另外两级."""
 ```
+
+⚠️ 原设计还有个 ``iter_probe`` (批量探测) 与两段式流程, **已删除** —— 见
+[README](README.md)「偏离 7」: 存储主机对缺失的 DOI 回 404 + 548 字节错误页,
+先探一遍省下的带宽只有约 80 MB, 不值得多跑一个阶段。
 
 ## 4. 源的事实 (实测 2026-09-27)
 
@@ -81,7 +85,8 @@ https://sci.bban.top/pdf/<path>.pdf
 
 `server: cloudflare` + `etag` + `last-modified`, 但**没有**任何挑战页。
 
-HEAD 与 GET 行为一致, HEAD 更快 (不传 body)。批量探测用 HEAD。
+HEAD 与 GET 行为一致, HEAD 更快 (不传 body)。所以 :func:`fetch_by_doi` 只在
+**原样那一级用 GET** (命中率 76%, 一次请求直达), 另外两级先用 HEAD 筛。
 
 ### ⚠️ 路径 = prefix 原样 + suffix **双重** URL 编码
 
@@ -153,9 +158,10 @@ path        10.1016/S0140-6736%252820%252930183-5
 (`max_in_flight=1, rate=0.5`, 因为 DDoS-Guard) **完全是两回事** —— 存储主机
 不需要低速。
 
-推算 (用 §5 的实测分档): 704k 个有 DOI 的 PMID, 梯子平均 1.23 请求
-≈ **87 万次 HEAD**, 按 23 req/s ≈ **10.5 小时**; **62.5 万篇**下载, **0.56 TB**,
-按 17 MB/s ≈ **10.2 小时**。
+推算 (用 §5 的实测分档): 704k 个有 DOI 的 PMID, 按 GET-then-HEAD 的梯子,
+命中在原样级的那 76% 只发 1 个 GET, 其余最多再发 2 个 HEAD —— 合计约
+**77 万次请求** (62 万 GET + 15 万 HEAD), 按 23 req/s ≈ **9 小时**;
+**62.5 万篇**下载, **0.56 TB**, 按 17 MB/s ≈ **9 小时** (两个瓶颈大致重叠)。
 
 ### 魔数校验
 

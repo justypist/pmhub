@@ -52,12 +52,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="download the missing ID files instead of failing",
     )
 
-    pdfs_cmd = sub.add_parser("pdfs", help="probe Sci-Hub and download the PDFs")
+    pdfs_cmd = sub.add_parser("pdfs", help="fetch the PDFs by DOI")
     _add_io(pdfs_cmd, out_required=False)
     pdfs_cmd.add_argument("-d", "--pdf-dir", type=Path, default=DEFAULT_PDF_ROOT, help="PDF root")
     pdfs_cmd.add_argument("-j", "--workers", type=int, default=pdfs.DEFAULT_WORKERS)
-    pdfs_cmd.add_argument("--limit", type=int, default=None, help="probe at most N rows")
-    pdfs_cmd.add_argument("--probe-only", action="store_true", help="do not download")
+    pdfs_cmd.add_argument("--limit", type=int, default=None, help="fetch at most N rows")
 
     stats_cmd = sub.add_parser("stats", help="summarise a result CSV")
     stats_cmd.add_argument("-i", "--input", type=Path, required=True)
@@ -183,18 +182,35 @@ def _download_file_bars() -> Iterator[Callable[[str, Path], None]]:
         bar.close()
 
 
-def _probe_bars(total: int) -> AbstractContextManager[pdfs.Progress]:
-    """探测阶段的 bar: 命中 / 未命中各一根."""
-    hit = tqdm(total=total, unit=" item", desc="probe hit", leave=True)
-    miss = tqdm(total=total, unit=" item", desc="probe miss", leave=True)
+def _fetch_bars(total: int) -> AbstractContextManager[pdfs.Progress]:
+    """一根条 + 后缀看分布, 另加一根累计字节 (存储主机不给总量, 只能看增量).
 
-    def on_hit(_row: pdfs.PdfRow) -> None:
-        hit.update(1)
+    ⚠️ **不要给命中与未命中各开一根**, 那会得到两个假 ETA: 两根的分母都是「本轮
+    要处理的总数」, 但只有分类之和才到得了那个数, 于是单看一根永远到不了终点,
+    tqdm 就外推出一个夸张的剩余时间 (实测 miss 那根显示过 150 小时, 真实约 7 小时)。
+    """
+    bar = tqdm(total=total, unit=" item", desc="fetch", leave=True)
+    size = tqdm(unit="B", unit_scale=True, desc="bytes", leave=True)
+    state = {"hit": 0, "miss": 0, "failed": 0}
 
-    def on_miss(_row: pdfs.PdfRow) -> None:
-        miss.update(1)
+    def _advance(counted: str) -> None:
+        state[counted] += 1
+        bar.set_postfix(**state, refresh=False)
+        bar.update(1)
 
-    return _closing(pdfs.Progress(hit=on_hit, miss=on_miss), hit, miss)
+    def on_hit(row: pdfs.PdfRow) -> None:
+        size.update(row.size)
+        _advance("hit")
+
+    return _closing(
+        pdfs.Progress(
+            hit=on_hit,
+            miss=lambda _row: _advance("miss"),
+            failed=lambda _row: _advance("failed"),
+        ),
+        bar,
+        size,
+    )
 
 
 @contextmanager
@@ -207,54 +223,45 @@ def _closing(progress: pdfs.Progress, *bars: tqdm) -> Iterator[pdfs.Progress]:
             bar.close()
 
 
-def _download_bars(total: int) -> AbstractContextManager[pdfs.Progress]:
-    """下载阶段的 bar: 条数 + 累计字节 (存储主机不给总量, 只能看增量)."""
-    count = tqdm(total=total, unit=" item", desc="download", leave=True)
-    size = tqdm(unit="B", unit_scale=True, desc="bytes", leave=True)
-
-    def on_done(_row: pdfs.PdfRow, written: int) -> None:
-        count.update(1)
-        size.update(written)
-
-    return _closing(pdfs.Progress(done=on_done), count, size)
-
-
 def run_pdfs(args: argparse.Namespace) -> None:
     """``pmh pdfs``."""
     print(fetch_pdfs(args)[1])
 
 
 def fetch_pdfs(args: argparse.Namespace) -> tuple[int, str]:
-    """探测 + 下载 + 回写, 返回 (条数, 一行摘要).
+    """遍历一遍: 按 DOI 直接下载, 回写 ``pdf_path``. 返回 (条数, 一行摘要).
 
     分出来是为了让 CLI 测试能直接驱动整条流水线 —— 输入一个假 transport 即可,
     不必真的起进程。
+
+    ⚠️ **没有「先探测再下载」两段式了** (2026-09-27 改)。存储主机对缺失的 DOI 回
+    404 + 548 字节错误页, 不是完整 PDF, 所以「直接 GET, 失败就跳过」的代价只有
+    约 1 KB/篇 —— 为省这点带宽多跑一整个阶段 (7 小时 + 34 万次请求) 不划算。
+    大小写梯子由 :func:`pmhub.services.scihub_pdf.fetch_by_doi` 内部处理:
+    GET 试原样那一级, 落空才 HEAD 补另外两级。
     """
     http = HttpClient(ENDPOINTS, state_dir=DEFAULT_STATE_DIR)
     rows = pdfs.read_rows(args.input)
     logger.info("read %d rows from %s", len(rows), args.input)
-    todo = sum(1 for row in rows if row.doi and row.path is None)
-    with _probe_bars(todo) as probe:
-        rows, hits = pdfs.probe_all(
-            http, rows, workers=args.workers, limit=args.limit, progress=probe
+    todo = pdfs.select_all(rows, args.limit)
+    logger.info("%d rows to fetch (%d already on disk)", len(todo), len(rows) - len(todo))
+    with _fetch_bars(len(todo)) as progress:
+        rows, stats = pdfs.fetch_all(
+            http,
+            args.pdf_dir,
+            rows,
+            workers=args.workers,
+            limit=args.limit,
+            progress=progress,
         )
-    logger.info(
-        "probed %d, hit %d", len(hits) + sum(1 for r in rows if r.doi and not r.path), len(hits)
-    )
-    newly = 0
-    total_bytes = 0
-    if not args.probe_only:
-        with _download_bars(len(hits)) as download:
-            rows, total_bytes = pdfs.download_all(
-                http, args.pdf_dir, rows, hits, workers=args.workers, progress=download
-            )
-        newly = sum(1 for row in rows if row.pmid in hits and row.path is not None)
-    summary = pdfs.report(rows, downloaded=newly)
+    summary = pdfs.report(rows, downloaded=stats.new)
     out = args.output or args.input
     pdfs.write_rows(out, rows)
+    # ⚠️ 报的是**整盘**总体积 (summary.bytes 自己 stat 了一遍文件系统), 不是本轮新下的
+    # —— ``fetch_all`` 那个累计值在重跑时是 0, 拿它当总量会显示成 0.00 GB。
     text = (
         f"{out}: {summary.hit}/{summary.with_doi} have a PDF ({summary.hit_rate:.1%}), "
-        f"{summary.downloaded} new, {total_bytes / 1e9:.2f} GB, {summary.errors} errors"
+        f"{summary.downloaded} new, {summary.bytes / 1e9:.2f} GB, {summary.errors} errors"
     )
     return len(rows), text
 

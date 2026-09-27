@@ -28,6 +28,7 @@ from pmhub.services.scihub_pdf import (
     PdfRef,
     doi_variants,
     fetch,
+    fetch_by_doi,
     is_pdf,
     pdf_path,
     pdf_url,
@@ -102,6 +103,26 @@ def head_ok(url: str, size: int = len(PDF_BYTES)) -> HeadInfo:
 def not_found(url: str) -> NotFound:
     """404 异常 (存储主机用它表达「没有这篇」)."""
     return NotFound("not found", url=url, status=404)
+
+
+class LadderHttp(FakeHttp):
+    """``stream_to`` 只对指定 URL 回 404, 其余照常写盘 (模拟大小写梯子)."""
+
+    def __init__(self, info: dict[str, HeadInfo | Exception], missing: set[str]) -> None:
+        """``missing`` 里的 URL GET 回 404, 其余写下 ``body``."""
+        super().__init__(info)
+        self.missing = missing
+        self.soft = False
+
+    def stream_to(self, url: str, dest: Path, *, endpoint: str, resume: bool = True) -> Path:
+        """``missing`` 里的 URL 404; ``soft`` 为真时回 501 (源侧的固定答复)."""
+        if url in self.missing:
+            self.streamed.append((url, dest, resume))
+            if self.soft:
+                msg = "fixed server answer"
+                raise FetchError(msg, url=url, status=501)
+            raise not_found(url)
+        return super().stream_to(url, dest, endpoint=endpoint, resume=resume)
 
 
 def encoded(doi: str) -> str:
@@ -359,6 +380,75 @@ class TestProbeLive:
         assert endpoint.headers.get("User-Agent", "").startswith("Mozilla/")
         assert endpoint.rate is None
         assert endpoint.max_in_flight == 32
+
+
+class TestFetchByDoi:
+    """一遍遍历的入口: GET 试原样那一级, 落空才 HEAD 补另外两级."""
+
+    def test_first_rung_hits_with_one_get(self, tmp_path: Path) -> None:
+        """⭐ 原样那一级命中时**一个请求就够** —— 没有多余的 HEAD."""
+        fake = FakeHttp({})
+        ref = fetch_by_doi(as_transport(fake), NATURE, tmp_path / "x.pdf")
+        assert ref is not None
+        assert ref.variant == 0
+        assert len(fake.streamed) == 1
+        assert fake.urls == []
+
+    def test_missing_returns_none(self, tmp_path: Path) -> None:
+        """源侧没有这篇时返回 None."""
+        fake = LadderHttp({}, {pdf_url(NATURE), pdf_url(NATURE.lower())})
+        assert fetch_by_doi(as_transport(fake), NATURE, tmp_path / "x.pdf") is None
+
+    def test_non_pdf_body_is_treated_as_absent(self, tmp_path: Path) -> None:
+        """200 但 body 是 HTML → 当「没有」, 不是硬错误 (与 probe 判据一致)."""
+        fake = LadderHttp({}, {pdf_url(NATURE)})
+        fake.body = b"<html>not a pdf</html>"
+        assert fetch_by_doi(as_transport(fake), NATURE, tmp_path / "x.pdf") is None
+
+    def test_falls_back_to_head_for_other_casing(self, tmp_path: Path) -> None:
+        """原样级 GET 落空后, 用 HEAD 试小写那一级, 命中再 GET.
+
+        ⭐ 这一级**只 GET 一次** (原样级), 另外两级都是 HEAD —— 三级都 GET 的话
+        落空的那批要下 1.41 个完整 PDF。
+        """
+        lower = pdf_url(UPPER.lower())
+        fake = LadderHttp({lower: head_ok(lower)}, {pdf_url(UPPER)})
+        ref = fetch_by_doi(as_transport(fake), UPPER, tmp_path / "x.pdf")
+        assert ref is not None
+        assert ref.variant == 1
+        assert fake.urls == [lower]
+        assert [url for url, _dest, _resume in fake.streamed] == [pdf_url(UPPER), lower]
+
+    def test_all_rungs_miss_returns_none(self, tmp_path: Path) -> None:
+        """梯子全落空 → None; 只 GET 一次 (原样级), 其余是 HEAD.
+
+        ``UPPER`` 已经全大写, 所以梯子只有两级 (原样 / 小写), 第三级去重掉了。
+        """
+        fake = LadderHttp({}, {pdf_url(UPPER)})
+        assert fetch_by_doi(as_transport(fake), UPPER, tmp_path / "x.pdf") is None
+        assert fake.urls == [pdf_url(UPPER.lower())]
+        assert len(fake.streamed) == 1
+
+    def test_single_rung_makes_one_get_only(self, tmp_path: Path) -> None:
+        """大小写无变化的 DOI 只有一级, 落空就结束 (一次 GET, 零 HEAD)."""
+        doi = "10.1234/5678"
+        fake = LadderHttp({}, {pdf_url(doi)})
+        assert fetch_by_doi(as_transport(fake), doi, tmp_path / "x.pdf") is None
+        assert fake.urls == []
+        assert len(fake.streamed) == 1
+
+    def test_soft_server_error_is_treated_as_absent(self, tmp_path: Path) -> None:
+        """源侧用 501 这类固定答复表达「没有」时, 不抛异常 (与 probe 同一判据)."""
+        fake = LadderHttp({}, {pdf_url(NATURE)})
+        fake.soft = True
+        assert fetch_by_doi(as_transport(fake), NATURE, tmp_path / "x.pdf") is None
+
+    def test_stale_non_pdf_at_dest_is_rejected(self, tmp_path: Path) -> None:
+        """目标位置已有非 PDF 文件时不能当成功 —— 否则脏文件会被永久认成命中."""
+        dest = tmp_path / "x.pdf"
+        dest.write_bytes(b"<html>stale junk</html>")
+        fake = LadderHttp({}, {pdf_url(NATURE), pdf_url(NATURE.lower())})
+        assert fetch_by_doi(as_transport(fake), NATURE, dest) is None
 
 
 class TestFetch:

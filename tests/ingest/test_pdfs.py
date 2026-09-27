@@ -1,6 +1,7 @@
 """ingest/pdfs 的测试.
 
-全部离线: 传输层是 `tests/ingest/_fake.py` 的假实现, 落盘走 `tmp_path`。
+全部离线: 传输层是 `tests/ingest/_fake.py` 的假实现 (未登记的 URL 回 404, 与真源
+侧一致), 落盘走 `tmp_path`。
 """
 
 from __future__ import annotations
@@ -12,8 +13,8 @@ import pytest
 
 from pmhub.ingest import pdfs
 from pmhub.ingest.pdfs import PdfRow
-from pmhub.services.net import FetchError, HeadInfo
-from pmhub.services.scihub_pdf import PdfRef, pdf_url
+from pmhub.services.net import TransientError
+from pmhub.services.scihub_pdf import pdf_url
 from tests.ingest._fake import FakeTransport, as_transport, pdf_bytes
 
 if TYPE_CHECKING:
@@ -88,118 +89,141 @@ class TestReadRows:
 
 
 class TestPdfDest:
-    """落盘路径."""
+    """落盘路径: 按 DOI 平铺, 不带 PMID."""
 
-    def test_uses_pmid_directory(self, tmp_path: Path) -> None:
-        """按 PMID 分目录, 文件名是 DOI 的 slug."""
-        assert pdfs.pdf_dest(tmp_path, "12345", "10.1/a") == tmp_path / "12345" / "10.1_a.pdf"
+    def test_flat_by_doi(self, tmp_path: Path) -> None:
+        """直接放在根下 —— PMID 与 DOI 的对应关系由输出 CSV 承担."""
+        assert pdfs.pdf_dest(tmp_path, "10.1/a") == tmp_path / "10.1%2Fa.pdf"
 
-    def test_slug_escapes_dois(self, tmp_path: Path) -> None:
-        """DOI 里的括号百分号都被换成下划线."""
-        got = pdfs.pdf_dest(tmp_path, "1", "10.1016/S0140-6736(20)30183-5")
-        assert got.name == "10.1016_S0140-6736_20_30183-5.pdf"
+    def test_escapes_unsafe_characters(self, tmp_path: Path) -> None:
+        """括号等按 utf-8 字节转义."""
+        got = pdfs.pdf_dest(tmp_path, "10.1016/S0140-6736(20)30183-5")
+        assert got.name == "10.1016%2FS0140-6736%2820%2930183-5.pdf"
+
+    def test_inner_slash_does_not_collide(self, tmp_path: Path) -> None:
+        """star: DOI 自带 / 的那几条不会与「分隔 prefix 的 /」撞名.
+
+        实测清单里 3 条 DOI 的 suffix 带 / (如 `10.1002/(SICI)1097-0142(19980801)83:3<489::AID-CNCR9>3.0.CO;2-4`),
+        压成 _ 的话两者会得到同一个文件名。
+        """
+        a = pdfs.pdf_dest(tmp_path, "10.1/a/b")
+        b = pdfs.pdf_dest(tmp_path, "10.1/a_b")
+        assert a != b
+
+    def test_escapes_spaces_and_equals(self, tmp_path: Path) -> None:
+        """实测清单里 DOI 含空格与 = (如 `10.3129/can j ophthalmol.06-096`)."""
+        got = pdfs.pdf_dest(tmp_path, "10.3129/can j ophthalmol.06-096")
+        assert " " not in got.name
+        assert got.name.endswith(".pdf")
 
     def test_slug_is_never_empty(self, tmp_path: Path) -> None:
-        """全是非法字符时退化成 unknown, 不会拼出空文件名."""
-        assert pdfs.pdf_dest(tmp_path, "1", "///").name == "unknown.pdf"
+        """全是非法字符时不会拼出空文件名."""
+        assert pdfs.pdf_dest(tmp_path, "///").name
 
     def test_uppercase_doi_keeps_case(self, tmp_path: Path) -> None:
         """大小写保留 (与存储主机的要求一致)."""
-        assert "AAC" in pdfs.pdf_dest(tmp_path, "1", "10.1128/AAC.1").name
+        assert "AAC" in pdfs.pdf_dest(tmp_path, "10.1128/AAC.1").name
+
+    def test_never_escapes_into_a_subdirectory(self, tmp_path: Path) -> None:
+        """转义后不会再产生路径分隔符 (否则会写出目录)."""
+        got = pdfs.pdf_dest(tmp_path, "10.1002/(SICI)83:3<489>3.0.CO;2-4")
+        assert got.parent == tmp_path
 
 
-class TestProbeAll:
-    """探测."""
-
-    def test_returns_hits(self) -> None:
-        """命中进入 hits."""
-        rows = [pdfs.PdfRow("1", "10.1/a"), pdfs.PdfRow("2", "10.1/b")]
-        fake = FakeTransport().add_pdf("10.1/a", pdf_bytes("10.1/a"))
-        done, hits = pdfs.probe_all(as_transport(fake), rows)
-        assert set(hits) == {"1"}
-        assert done[1].reason == pdfs.REASON_NOT_IN_SCIHUB
+class TestSelectAll:
+    """挑出要处理的行."""
 
     def test_skips_rows_without_doi(self) -> None:
-        """没有 DOI 的行不探测."""
-        rows = [pdfs.PdfRow("1", "")]
-        fake = FakeTransport()
-        done, hits = pdfs.probe_all(as_transport(fake), rows)
-        assert hits == {}
-        assert fake.heads == []
-        assert done[0].reason == ""
+        """没有 DOI 的行不处理."""
+        rows = [PdfRow("1", ""), PdfRow("2", "10.1/b")]
+        assert [r.pmid for r in pdfs.select_all(rows, None)] == ["2"]
 
     def test_skips_rows_already_downloaded(self, tmp_path: Path) -> None:
-        """已经有 PDF 的行不再探测 (重跑不重打 HEAD)."""
+        """已经有 PDF 的行不再处理 (重跑不重打请求)."""
         target = tmp_path / "x.pdf"
         target.write_bytes(pdf_bytes("10.1/a"))
-        rows = [pdfs.PdfRow("1", "10.1/a", path=target)]
-        fake = FakeTransport().add_pdf("10.1/a", pdf_bytes("10.1/a"))
-        _, hits = pdfs.probe_all(as_transport(fake), rows)
-        assert hits == {}
-        assert fake.heads == []
+        rows = [PdfRow("1", "10.1/a", path=target), PdfRow("2", "10.1/b")]
+        assert [r.pmid for r in pdfs.select_all(rows, None)] == ["2"]
 
     def test_limit_applies_after_skipping(self, tmp_path: Path) -> None:
-        """``--limit`` 是「再处理 N 条」, 不是「只看前 N 条」."""
-        done_path = tmp_path / "done.pdf"
-        done_path.write_bytes(pdf_bytes("10.1/a"))
-        rows = [
-            pdfs.PdfRow("1", "10.1/a", path=done_path),
-            pdfs.PdfRow("2", "10.1/b"),
-            pdfs.PdfRow("3", "10.1/c"),
-        ]
-        fake = FakeTransport()
-        fake.add_pdf("10.1/b", pdf_bytes("10.1/b"))
-        _, hits = pdfs.probe_all(as_transport(fake), rows, limit=1)
-        assert set(hits) == {"2"}
-
-    def test_probe_error_is_not_counted_as_missing(self) -> None:
-        """硬错误记成 probe_error, 不混进「没有」."""
-
-        class Boom(FakeTransport):
-            def head(self, url: str, *, endpoint: str) -> HeadInfo:  # noqa: ARG002
-                msg = "blocked"
-                raise FetchError(msg, url=url, status=403)
-
-        done, hits = pdfs.probe_all(as_transport(Boom()), [pdfs.PdfRow("1", "10.1/a")])
-        assert hits == {}
-        assert done[0].reason.startswith("probe_error")
-        assert pdfs.report(done).errors == 1
-        assert pdfs.report(done).not_in_scihub == 0
+        """`--limit` 是「再处理 N 条」, 不是「只看前 N 条」."""
+        done = tmp_path / "done.pdf"
+        done.write_bytes(pdf_bytes("10.1/a"))
+        rows = [PdfRow("1", "10.1/a", path=done), PdfRow("2", "10.1/b"), PdfRow("3", "10.1/c")]
+        assert [r.pmid for r in pdfs.select_all(rows, 1)] == ["2"]
 
 
-class TestDownloadAll:
-    """下载."""
+class TestFetchAll:
+    """一遍遍历: 边下边落盘."""
 
-    def test_writes_files(self, tmp_path: Path) -> None:
-        """命中就落盘."""
-        rows = [pdfs.PdfRow("1", "10.1/a")]
+    def test_downloads_hits(self, tmp_path: Path) -> None:
+        """命中就落盘, 路径写回行里."""
         fake = FakeTransport().add_pdf("10.1/a", pdf_bytes("10.1/a"))
-        done, total = pdfs.download_all(
-            as_transport(fake), tmp_path, rows, {"1": _ref(fake, "10.1/a")}
-        )
-        assert done[0].path == tmp_path / "1" / "10.1_a.pdf"
+        rows = [PdfRow("1", "10.1/a")]
+        done, stats = pdfs.fetch_all(as_transport(fake), tmp_path, rows)
+        assert done[0].path == tmp_path / "10.1%2Fa.pdf"
         assert done[0].path.read_bytes() == pdf_bytes("10.1/a")
-        assert total == len(pdf_bytes("10.1/a"))
+        assert stats.bytes == len(pdf_bytes("10.1/a"))
+        assert stats.new == 1
 
-    def test_rows_without_hits_pass_through(self, tmp_path: Path) -> None:
-        """没命中的行原样带过."""
-        rows = [pdfs.PdfRow("1", "10.1/a"), pdfs.PdfRow("2", "10.1/b")]
+    def test_missing_marked_not_in_scihub(self, tmp_path: Path) -> None:
+        """源侧没有这篇 → not_in_scihub, 不抛异常."""
+        fake = FakeTransport()
+        rows = [PdfRow("1", "10.1/a")]
+        done, stats = pdfs.fetch_all(as_transport(fake), tmp_path, rows)
+        assert done[0].path is None
+        assert done[0].reason == pdfs.REASON_NOT_IN_SCIHUB
+        assert stats.bytes == 0
+        assert stats.new == 0
+
+    def test_one_pass_no_separate_probe(self, tmp_path: Path) -> None:
+        """⭐ 一次遍历: 命中的 DOI 只发一个请求 (GET), 没有额外的 HEAD."""
         fake = FakeTransport().add_pdf("10.1/a", pdf_bytes("10.1/a"))
-        done, _ = pdfs.download_all(as_transport(fake), tmp_path, rows, {"1": _ref(fake, "10.1/a")})
-        assert done[1].path is None
+        pdfs.fetch_all(as_transport(fake), tmp_path, [PdfRow("1", "10.1/a")])
+        assert len(fake.streams) == 1
+        assert fake.heads == []
+
+    def test_ladder_falls_back_to_head(self, tmp_path: Path) -> None:
+        """原样那一级 GET 落空后, 才用 HEAD 试另外两级."""
+        fake = FakeTransport().add_pdf("10.1128/AAC.1", pdf_bytes("upper"))
+        rows = [PdfRow("1", "10.1128/aac.1")]  # 全小写 → 要走梯子
+        done, _ = pdfs.fetch_all(as_transport(fake), tmp_path, rows)
+        assert done[0].path is not None
+        assert len(fake.heads) >= 1
+
+    def test_rows_without_doi_pass_through(self, tmp_path: Path) -> None:
+        """没有 DOI 的行原样带过."""
+        rows = [PdfRow("1", "")]
+        done, _ = pdfs.fetch_all(as_transport(FakeTransport()), tmp_path, rows)
+        assert done[0].path is None
+        assert done[0].reason == ""
 
     def test_already_downloaded_is_skipped(self, tmp_path: Path) -> None:
-        """已经有文件的行不再下载."""
-        target = tmp_path / "1" / "10.1_a.pdf"
-        target.parent.mkdir(parents=True)
+        """已经有文件的行不再发请求."""
+        target = tmp_path / "10.1%2Fa.pdf"
         target.write_bytes(pdf_bytes("10.1/a"))
-        rows = [pdfs.PdfRow("1", "10.1/a", path=target)]
+        rows = [PdfRow("1", "10.1/a", path=target)]
         fake = FakeTransport().add_pdf("10.1/a", pdf_bytes("10.1/a"))
-        pdfs.download_all(as_transport(fake), tmp_path, rows, {"1": _ref(fake, "10.1/a")})
+        pdfs.fetch_all(as_transport(fake), tmp_path, rows)
         assert fake.streams == []
 
-    def test_download_error_is_recorded(self, tmp_path: Path) -> None:
-        """下载失败记成 download_error 并保留原因."""
+    def test_existing_file_on_disk_is_not_counted_as_new(self, tmp_path: Path) -> None:
+        """⭐ 文件本来就在磁盘上时 ``new`` 算 0 —— 输入 CSV 可能没有 pdf_path 列.
+
+        这是 ``SelectAll`` 看不出来的: 它只看行里的 ``path``。缓存列丢了 (比如输出
+        CSV 被手工删了一列) 时, 行会被重新处理, 但**不该**重新下载, 也不该报成新下的。
+        """
+        dest = pdfs.pdf_dest(tmp_path, "10.1/a")
+        dest.write_bytes(pdf_bytes("10.1/a"))
+        fake = FakeTransport().add_pdf("10.1/a", pdf_bytes("10.1/a"))
+        rows = [PdfRow("1", "10.1/a")]  # 行里没有 path
+        done, stats = pdfs.fetch_all(as_transport(fake), tmp_path, rows)
+        assert done[0].path == dest
+        assert stats.new == 0
+        assert stats.bytes == len(pdf_bytes("10.1/a"))
+
+    def test_transient_error_is_recorded(self, tmp_path: Path) -> None:
+        """硬错误 (网络抖动) 记成 fetch_error 并保留原因, 不让整批停."""
 
         class Boom(FakeTransport):
             def stream_to(
@@ -211,26 +235,76 @@ class TestDownloadAll:
                 resume: bool = True,  # noqa: ARG002
             ) -> Path:
                 msg = "truncated body"
-                raise FetchError(msg, url=url)
+                raise TransientError(msg, url=url)
 
         fake = Boom().add_pdf("10.1/a", pdf_bytes("10.1/a"))
-        rows = [pdfs.PdfRow("1", "10.1/a")]
-        done, total = pdfs.download_all(
-            as_transport(fake), tmp_path, rows, {"1": _ref(fake, "10.1/a")}
-        )
+        done, stats = pdfs.fetch_all(as_transport(fake), tmp_path, [PdfRow("1", "10.1/a")])
         assert done[0].path is None
-        assert done[0].reason.startswith("download_error")
-        assert total == 0
+        assert done[0].reason.startswith("fetch_error")
+        assert stats.new == 0
 
     def test_non_pdf_body_is_rejected(self, tmp_path: Path) -> None:
-        """回落成 HTML 的文件被删掉 (魔数是硬证据)."""
+        """回落成 HTML 的文件被删掉 (魔数是硬证据), 判为「没有」."""
         fake = FakeTransport()
-        url = "10.1/a"
-        fake.pdfs[pdf_url(url)] = b"<html>not a pdf</html>"
-        rows = [pdfs.PdfRow("1", url)]
-        done, _ = pdfs.download_all(as_transport(fake), tmp_path, rows, {"1": _ref(fake, url)})
+        fake.pdfs[pdf_url("10.1/a")] = b"<html>not a pdf</html>"
+        rows = [PdfRow("1", "10.1/a")]
+        done, _ = pdfs.fetch_all(as_transport(fake), tmp_path, rows)
         assert done[0].path is None
-        assert not (tmp_path / "1" / "10.1_a.pdf").exists()
+        assert not (tmp_path / "10.1%2Fa.pdf").exists()
+
+
+class TestProgressHooks:
+    """进度回调 —— CLI 靠它画进度条."""
+
+    def test_reports_each_category(self, tmp_path: Path) -> None:
+        """命中 / 未命中 / 失败 各报一次."""
+        fake = FakeTransport().add_pdf("10.1/a", pdf_bytes("10.1/a"))
+        rows = [PdfRow("1", "10.1/a"), PdfRow("2", "10.1/b")]
+        hit: list[str] = []
+        miss: list[str] = []
+        pdfs.fetch_all(
+            as_transport(fake),
+            tmp_path,
+            rows,
+            progress=pdfs.Progress(
+                hit=lambda r: hit.append(r.pmid),
+                miss=lambda r: miss.append(r.pmid),
+                failed=lambda _row: pytest.fail("no failure expected"),
+            ),
+        )
+        assert hit == ["1"]
+        assert miss == ["2"]
+
+    def test_failed_hook_sees_transient(self, tmp_path: Path) -> None:
+        """网络失败走 failed, 不走 miss —— 否则「没问到」会被当成「没有」."""
+
+        class Boom(FakeTransport):
+            def stream_to(
+                self,
+                url: str,
+                dest: Path,  # noqa: ARG002
+                *,
+                endpoint: str,  # noqa: ARG002
+                resume: bool = True,  # noqa: ARG002
+            ) -> Path:
+                msg = "network down"
+                raise TransientError(msg, url=url)
+
+        rows = [PdfRow("1", "10.1/a")]
+        seen: list[str] = []
+        pdfs.fetch_all(
+            as_transport(Boom()),
+            tmp_path,
+            rows,
+            progress=pdfs.Progress(failed=lambda r: seen.append(r.pmid)),
+        )
+        assert seen == ["1"]
+
+    def test_progress_is_optional(self, tmp_path: Path) -> None:
+        """不传 progress 时照常工作."""
+        fake = FakeTransport().add_pdf("10.1/a", pdf_bytes("10.1/a"))
+        got, _ = pdfs.fetch_all(as_transport(fake), tmp_path, [PdfRow("1", "10.1/a")])
+        assert got[0].pmid == "1"
 
 
 class TestReport:
@@ -240,29 +314,29 @@ class TestReport:
         """体积从文件系统算 —— 从 CSV 读回来的行没有 size 字段."""
         target = tmp_path / "x.pdf"
         target.write_bytes(b"%PDF-1.5" + b"x" * 92)
-        rows = [pdfs.PdfRow("1", "10.1/a", path=target)]
+        rows = [PdfRow("1", "10.1/a", path=target)]
         assert pdfs.report(rows).bytes == 100
 
     def test_missing_file_counts_zero(self, tmp_path: Path) -> None:
         """文件被外部删掉时不炸, 记 0."""
-        rows = [pdfs.PdfRow("1", "10.1/a", path=tmp_path / "gone.pdf")]
+        rows = [PdfRow("1", "10.1/a", path=tmp_path / "gone.pdf")]
         assert pdfs.report(rows).bytes == 0
 
     def test_no_path_counts_zero(self) -> None:
         """没有路径的行 (没命中) 也算 0."""
-        assert pdfs.report([pdfs.PdfRow("1", "10.1/a")]).bytes == 0
+        assert pdfs.report([PdfRow("1", "10.1/a")]).bytes == 0
 
     def test_downloaded_can_be_pinned(self, tmp_path: Path) -> None:
-        """``downloaded`` 由调用方给 (读回来的行无法自证是本轮下的)."""
+        """`downloaded` 由调用方给 (读回来的行无法自证是本轮下的)."""
         target = tmp_path / "x.pdf"
         target.write_bytes(pdf_bytes("10.1/a"))
-        rows = [pdfs.PdfRow("1", "10.1/a", path=target)]
+        rows = [PdfRow("1", "10.1/a", path=target)]
         assert pdfs.report(rows, downloaded=0).downloaded == 0
         assert pdfs.report(rows, downloaded=7).downloaded == 7
 
     def test_hit_rate_and_no_pdf(self) -> None:
         """命中率与缺口."""
-        rows = [pdfs.PdfRow("1", "10.1/a", path=None), pdfs.PdfRow("2", "")]
+        rows = [PdfRow("1", "10.1/a", path=None), PdfRow("2", "")]
         summary = pdfs.report(rows)
         assert summary.with_doi == 1
         assert summary.hit_rate == 0.0
@@ -277,84 +351,12 @@ class TestReport:
     def test_counts_reasons(self) -> None:
         """not_in_scihub 与 errors 分开计."""
         rows = [
-            pdfs.PdfRow("1", "10.1/a", reason=pdfs.REASON_NOT_IN_SCIHUB),
-            pdfs.PdfRow("2", "10.1/b", reason="probe_error: x"),
-            pdfs.PdfRow("3", "10.1/c", reason="download_error: y"),
+            PdfRow("1", "10.1/a", reason=pdfs.REASON_NOT_IN_SCIHUB),
+            PdfRow("2", "10.1/b", reason="fetch_error: x"),
         ]
         summary = pdfs.report(rows)
         assert summary.not_in_scihub == 1
-        assert summary.errors == 2
-
-
-class TestProgressHooks:
-    """进度回调 —— CLI 靠它画进度条."""
-
-    def test_probe_reports_hits_and_misses(self) -> None:
-        """命中走 hit, 未命中走 miss, 各报一次."""
-        fake = FakeTransport().add_pdf("10.1/a", pdf_bytes("10.1/a"))
-        rows = [PdfRow(pmid="1", doi="10.1/a"), PdfRow(pmid="2", doi="10.1/b")]
-        hits: list[str] = []
-        misses: list[str] = []
-        pdfs.probe_all(
-            as_transport(fake),
-            rows,
-            progress=pdfs.Progress(
-                hit=lambda r: hits.append(r.pmid), miss=lambda r: misses.append(r.pmid)
-            ),
-        )
-        assert hits == ["1"]
-        assert misses == ["2"]
-
-    def test_probe_progress_is_optional(self) -> None:
-        """不传 progress 时照常工作."""
-        fake = FakeTransport().add_pdf("10.1/a", pdf_bytes("10.1/a"))
-        rows = [PdfRow(pmid="1", doi="10.1/a")]
-        got, hits = pdfs.probe_all(as_transport(fake), rows)
-        assert len(hits) == 1
-        assert got[0].pmid == "1"
-
-    def test_download_reports_bytes(self, tmp_path: Path) -> None:
-        """每下完一条报一次 (行, 字节数); 失败报 0."""
-        fake = FakeTransport().add_pdf("10.1/a", pdf_bytes("10.1/a"))
-        rows = [PdfRow(pmid="1", doi="10.1/a"), PdfRow(pmid="2", doi="10.1/b")]
-        _, hits = pdfs.probe_all(as_transport(fake), rows)
-        seen: list[tuple[str, int]] = []
-        pdfs.download_all(
-            as_transport(fake),
-            tmp_path,
-            rows,
-            hits,
-            progress=pdfs.Progress(done=lambda r, n: seen.append((r.pmid, n))),
-        )
-        assert seen == [("1", len(pdf_bytes("10.1/a")))]
-
-    def test_download_reports_zero_on_error(self, tmp_path: Path) -> None:
-        """下载失败也回调, 字节数为 0 —— 否则进度条永远到不了终点."""
-
-        class Boom(FakeTransport):
-            def stream_to(
-                self,
-                url: str,
-                dest: Path,  # noqa: ARG002
-                *,
-                endpoint: str,  # noqa: ARG002
-                resume: bool = True,  # noqa: ARG002
-            ) -> Path:
-                msg = "download failed"
-                raise FetchError(msg, url=url)
-
-        fake = Boom().add_pdf("10.1/a", pdf_bytes("10.1/a"))
-        rows = [PdfRow(pmid="1", doi="10.1/a")]
-        _, hits = pdfs.probe_all(as_transport(fake), rows)
-        seen: list[tuple[str, int]] = []
-        pdfs.download_all(
-            as_transport(fake),
-            tmp_path,
-            rows,
-            hits,
-            progress=pdfs.Progress(done=lambda r, n: seen.append((r.pmid, n))),
-        )
-        assert seen == [("1", 0)]
+        assert summary.errors == 1
 
 
 class TestWriteRows:
@@ -389,7 +391,15 @@ class TestWriteRows:
         assert pdfs.read_rows(dest)[0].path == target
 
 
-def _ref(fake: FakeTransport, doi: str) -> PdfRef:
-    """从假 transport 的登记里造一个 PdfRef."""
-    body = fake.pdfs[pdf_url(doi)]
-    return PdfRef(doi=doi, url=pdf_url(doi), size=len(body), variant=0)
+class TestExistingFile:
+    """按磁盘上有没有文件判断是否已完成."""
+
+    def test_finds_existing(self, tmp_path: Path) -> None:
+        """文件在就返回路径."""
+        dest = pdfs.pdf_dest(tmp_path, "10.1/a")
+        dest.write_bytes(b"%PDF-1.5")
+        assert pdfs.existing_file(tmp_path, "10.1/a") == dest
+
+    def test_none_when_absent(self, tmp_path: Path) -> None:
+        """没有就返回 None."""
+        assert pdfs.existing_file(tmp_path, "10.1/a") is None

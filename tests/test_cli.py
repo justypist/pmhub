@@ -11,13 +11,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from pmhub import main
-from pmhub.cli import (
-    _download_bars,
-    _download_file_bars,
-    _probe_bars,
-    _scan_bars,
-    build_parser,
-)
+from pmhub.cli import _download_file_bars, _fetch_bars, _scan_bars, build_parser
 from pmhub.ingest import dois
 from pmhub.ingest.pdfs import PdfRow
 from tests.ingest._fake import FakeTransport, pdf_bytes, write_bulk
@@ -68,7 +62,6 @@ class TestParser:
         args = build_parser().parse_args(["pdfs", "-i", "a.csv"])
         assert args.workers > 1
         assert args.pdf_dir.name == "pdfs"
-        assert args.probe_only is False
 
 
 class TestDoisCommand:
@@ -179,20 +172,15 @@ class TestProgressBars:
         with _scan_bars(["a.csv.gz"]) as update:
             update("a.csv.gz", 1, 10)
 
-    def test_probe_bars_advance(self) -> None:
-        """命中与未命中各推一根."""
-        with _probe_bars(2) as progress:
+    def test_fetch_bars_advance(self) -> None:
+        """命中 / 未命中 / 失败三个回调都推同一根条; 命中的字节计入第二根."""
+        with _fetch_bars(3) as progress:
             assert progress.hit is not None
             assert progress.miss is not None
-            progress.hit(PdfRow(pmid="1", doi="10.1/a"))
+            assert progress.failed is not None
+            progress.hit(PdfRow(pmid="1", doi="10.1/a", size=1024))
             progress.miss(PdfRow(pmid="2", doi="10.1/b"))
-
-    def test_download_bars_accumulate_bytes(self) -> None:
-        """下载 bar 累计字节数."""
-        with _download_bars(2) as progress:
-            assert progress.done is not None
-            progress.done(PdfRow(pmid="1", doi="10.1/a"), 1024)
-            progress.done(PdfRow(pmid="2", doi="10.1/b"), 0)
+            progress.failed(PdfRow(pmid="3", doi="10.1/c"))
 
     def test_download_file_bars_restarts_per_file(self, tmp_path: Path) -> None:
         """补下全量文件时, 换文件重置 bar."""
@@ -217,20 +205,17 @@ class TestPdfsCommand:
         rows = read_csv(dst)
         assert rows[0]["pdf_path"]
         assert rows[1]["pdf_path"] == ""
-        assert (tmp_path / "pdfs" / "1" / "10.1_a.pdf").exists()
+        assert (tmp_path / "pdfs" / "10.1%2Fa.pdf").exists()
 
-    def test_probe_only_skips_download(
+    def test_missing_doi_is_left_empty(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """``--probe-only`` 不落盘."""
-        src = write_input(tmp_path / "in.csv", ["1"], dois=["10.1/a"])
+        """没有 DOI 的行不处理, 也不报错."""
+        src = tmp_path / "in.csv"
+        src.write_text("pmid,doi\n1,\n", encoding="utf-8")
         dst = tmp_path / "out.csv"
-        fake = FakeTransport()
-        fake.add_pdf("10.1/a", pdf_bytes("10.1/a"))
-        monkeypatch.setattr("pmhub.cli.HttpClient", lambda *_, **__: fake)
-        root = tmp_path / "pdfs"
-        main(["pdfs", "-i", str(src), "-o", str(dst), "-d", str(root), "--probe-only"])
-        assert not root.exists()
+        monkeypatch.setattr("pmhub.cli.HttpClient", lambda *_, **__: FakeTransport())
+        main(["pdfs", "-i", str(src), "-o", str(dst), "-d", str(tmp_path / "pdfs")])
         assert read_csv(dst)[0]["pdf_path"] == ""
 
     def test_output_defaults_to_input(

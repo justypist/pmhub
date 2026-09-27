@@ -20,6 +20,7 @@ from pmhub.services.europepmc import (
     REST_BASE,
     IdMapping,
     LiteRecord,
+    download_id_mappings,
     fetch_fulltext_xml,
     fetch_lite_metadata_archive,
     iter_id_mappings,
@@ -195,6 +196,35 @@ class TestIterIdMappings:
         routes.add(ID_MAPPING_PATH, b"").fail(ID_MAPPING_PATH, [204])
         with pytest.raises(FetchError):
             list(iter_id_mappings(make_client(local_server, retries=0)))
+
+
+class TestDownloadIdMappings:
+    """``--online`` 用的下载入口 (342 MiB, 断点续传)."""
+
+    def test_streams_to_dest(self, tmp_path: Path) -> None:
+        """走 ``stream_to``, 端点是 epmc-bulk."""
+
+        class Fake:
+            def __init__(self) -> None:
+                self.calls: list[tuple[str, Path, str]] = []
+
+            def stream_to(
+                self,
+                url: str,
+                dest: Path,
+                *,
+                endpoint: str,
+                resume: bool = True,  # noqa: ARG002
+            ) -> Path:
+                self.calls.append((url, dest, endpoint))
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(b"x")
+                return dest
+
+        fake = Fake()
+        dest = tmp_path / "mapping.csv.gz"
+        assert download_id_mappings(cast("HttpTransport", fake), dest) == dest
+        assert fake.calls == [(ID_MAPPING_PATH, dest, ID_MAPPING_ENDPOINT)]
 
 
 class FakeHttp:
