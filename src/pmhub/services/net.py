@@ -47,6 +47,10 @@ UNPAYWALL_API = "https://api.unpaywall.org"
 S2_API = "https://api.semanticscholar.org"
 S2_SAMPLES = "https://s3-us-west-2.amazonaws.com"
 SCI_HUB = "https://sci-hub.ru"
+# Sci-Hub 的存储主机: 实测镜像页面里的 ``<iframe>`` 全部指向它, 而它本身就是个
+# 安静的静态服务 —— 一个 HEAD 就回答「这篇有没有」, 一个 GET 就拿到 PDF。
+# 镜像页面反而 92% 的时间回验证码, 所以判据走这里而不是镜像。
+SCI_HUB_PDF = "https://sci.bban.top"
 ANNAS = "https://annas-archive.gd"
 NCBI_IDCONV = "https://pmc.ncbi.nlm.nih.gov"
 NCBI_EUTILS = "https://eutils.ncbi.nlm.nih.gov"
@@ -60,6 +64,15 @@ ZENODO = "https://zenodo.org"
 DOAJ = "https://doaj.org"
 SCIELO_API = "https://articlemeta.scielo.org"
 
+# 有些存储主机按 UA 挡人: 实测 sci.bban.top 对 urllib 默认 UA / 空 UA / curl 的 UA
+# 一律回 403, 只有浏览器 UA 放行。这是**反爬而不是配额**, 所以靠 header 解决,
+# 不要用限速去绕。
+HTTP_UA = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/131.0.0.0 Safari/537.36"
+)
+BROWSER_HEADERS: Mapping[str, str] = {"User-Agent": HTTP_UA}
+
 _CHUNK = 1 << 20
 _ERROR_BODY_LIMIT = 8192
 _REDIRECT_STATUS = 300
@@ -68,7 +81,7 @@ _NOT_FOUND_STATUS = frozenset({404, 410})
 _THROTTLED_STATUS = frozenset({429, 503})
 _RESTART_STATUS = 416
 # 实测 Europe PMC 用 500 表达「该篇不在 OA 集」这一确定性结果, 重试只是白等
-_UNRETRYABLE_SERVER_STATUS = frozenset({500, 501, 505, 507})
+UNRETRYABLE_SERVER_STATUS = frozenset({500, 501, 505, 507})
 
 
 class FetchError(Exception):
@@ -192,6 +205,17 @@ ENDPOINTS: Mapping[str, Endpoint] = {
     "s2-bulk": Endpoint("s2-bulk", S2_SAMPLES, max_in_flight=4, timeout=120.0),
     # 低速是反爬 (DDoS-Guard 同 IP 频次触发封禁), 不是配额
     "scihub": Endpoint("scihub", SCI_HUB, max_in_flight=1, rate=0.5, retries=3),
+    # 存储主机与上面的镜像**完全是两回事**: 无挑战页, 无 DDoS-Guard。
+    # 实测 24 并发 23 req/s 持续 500 次无异常, 32 并发下载 17 MB/s (64 反而退化)。
+    # 唯一的要求是浏览器 UA —— 没有它一律 403。
+    "scihub-pdf": Endpoint(
+        "scihub-pdf",
+        SCI_HUB_PDF,
+        max_in_flight=32,
+        timeout=60.0,
+        retries=3,
+        headers=BROWSER_HEADERS,
+    ),
     "annas-list": Endpoint("annas-list", ANNAS, max_in_flight=2, retries=3),
     "annas-torrent": Endpoint("annas-torrent", ANNAS, max_in_flight=4, timeout=60.0, retries=3),
     # 无 key 无官方数字, 实测 30 并发全 200; 保守取 3 rps
@@ -706,6 +730,6 @@ def _http_error(exc: urllib.error.HTTPError, *, url: str) -> FetchError:
             body=body,
             retry_after=_retry_after(exc.headers),
         )
-    if status >= _SERVER_ERROR and status not in _UNRETRYABLE_SERVER_STATUS:
+    if status >= _SERVER_ERROR and status not in UNRETRYABLE_SERVER_STATUS:
         return TransientError("server error", url=url, status=status, body=body)
     return FetchError(f"unexpected status {status}", url=url, status=status, body=body)

@@ -21,6 +21,9 @@ from pmhub.services.net import (
     EPMC_REST,
     FTP_EBI,
     FTP_NCBI,
+    HTTP_UA,
+    SCI_HUB_PDF,
+    UNRETRYABLE_SERVER_STATUS,
     Endpoint,
     FetchError,
     HttpClient,
@@ -101,6 +104,19 @@ class TestEndpoints:
         ep = ENDPOINTS["epmc-api"]
         assert ep.base_url == EPMC_REST
         assert ep.rate is not None
+
+    def test_scihub_pdf_endpoint_requires_browser_ua(self) -> None:
+        """存储主机必须带浏览器 UA —— 实测 urllib / 空 / curl 的 UA 一律 403."""
+        ep = ENDPOINTS["scihub-pdf"]
+        assert ep.base_url == SCI_HUB_PDF
+        assert ep.headers["User-Agent"] == HTTP_UA
+        assert ep.rate is None
+        assert ep.max_in_flight == 32
+
+    def test_unretryable_server_status_is_public(self) -> None:
+        """service 要能拿这份名单判「源侧的确定性答复」, 所以它不能是私有的."""
+        assert 500 in UNRETRYABLE_SERVER_STATUS
+        assert 502 not in UNRETRYABLE_SERVER_STATUS
 
     def test_resolve_relative_path(self) -> None:
         """以 / 开头的路径补成绝对 URL."""

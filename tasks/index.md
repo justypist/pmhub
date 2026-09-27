@@ -3,6 +3,9 @@
 > 每个网站一个**业务无关**的 service, 单独一份任务文档。
 > **每个阶段一个目录, 只放当期任务** —— 上期未做的顺延, 已完成的不再保留在此。
 > 实现前先读 §3 的服务契约。调研依据见 [../docs/](../docs/README.md), 各任务只引用不重复。
+>
+> ⚠️ **四期起 `services/` 之外还有 `ingest/`** (§1.2), `services/` 的
+> 契约 (§3) **只约束 `src/pmhub/services/`**, 不约束那个包。
 
 ## 1. 分层与目录布局
 
@@ -14,6 +17,29 @@ ingest/     业务层: 每源一个。把原生记录映射成 (scheme, value) �
 core/       ids / db / store: UUIDv7 + SQLite + 合并
 cli.py      薄壳
 ```
+
+### 1.2 四期的物理落点
+
+一/二/三期只动 `services/`。四期第一次落 `ingest/`:
+
+```
+src/pmhub/
+├── services/
+│   ├── scihub_pdf.py      # 四期 01 (与二期的 scihub.py 无关)
+│   └── ...                # 其余模块不动
+├── ingest/
+│   ├── __init__.py
+│   ├── dois.py            # 四期 03: PMID -> DOI
+│   └── pdfs.py            # 四期 04: 探测 -> 下载 -> 回写 pdf_path
+└── cli.py                 # 四期 04 改造为 argparse 子命令
+```
+
+⚠️ 原计划还要落 `core/` 与 `ingest/xlsx.py` / `pubmed.py` / `pipeline.py`,
+**四期都没建** (理由见 [phase-4/README.md](phase-4/README.md) 的「偏离 1/2」):
+读 PMID 走标准库 `csv` (`data/pmids.csv` 是单列 CSV), 断点续跑由文件系统 +
+输出 CSV 承担。所以 `dependencies` **仍然是空的**, 零依赖契约未受影响。
+
+### 1.1 前三期: 只动 `services/`
 
 物理落点 (包根为 `src/pmhub/`, 由 `uv_build` 的默认约定决定):
 
@@ -41,20 +67,23 @@ src/pmhub/
 │   ├── openaire.py        # 三期 05
 │   ├── doaj.py            # 三期 07
 │   └── scielo.py          # 三期 08
-├── core/                  # 业务层 —— 尚未开始
+├── core/                  # 业务层 —— 尚未开始 (四期也没建, 见 §1.2)
 │   ├── __init__.py
 │   ├── db.py
 │   └── store.py
-└── ingest/                # 业务层 —— 尚未开始
+└── ingest/                # 业务层 —— 四期首次落 (dois.py / pdfs.py)
     └── __init__.py
 
 tests/
 ├── services/
 │   └── test_*.py
+├── ingest/                # 四期的业务层测试 (假 transport 打桩, 同样离线)
+│   └── test_*.py
+├── test_cli.py            # 子命令, 用假 transport + tmp_path 驱动整条流水线
 └── fixtures/              # gz / json / jsonl / 种子字节等离线样本
 ```
 
-`core/` 与 `ingest/` 至今未建空目录 (空包会干扰覆盖率统计与 import 扫描)。
+`core/` 至今未建空目录 (空包会干扰覆盖率统计与 import 扫描); `ingest/` 四期已建。
 
 一期同步改的两处配置 (已落地):
 
@@ -184,6 +213,51 @@ tests/
 - **`PMC-ids.csv.gz` 之外的三期来源对 ID 图谱的贡献很不对称**: 只有 OpenAIRE
   的 `pids` 与 DOAJ/SciELO 的 DOI **能直接接上现有图谱**; arXiv 的 `doi` 要作者
   自愿登记, bioRxiv 的映射要靠 `/pubs/`, CORE 的 `fullText` 对匿名用户是占位串。
+
+### 四期 · [phase-4/](phase-4/) — PMID 批量取全文
+
+目标: **跑通第一条端到端链路** —— 从 PMID 清单到本地 PDF 文件。
+前三期只交付 `services/` 取数层, `ingest/` 一直是空的; 四期第一次落这个包。
+
+| # | 任务 | 落点 | 状态 |
+| --- | --- | --- | --- |
+| 00 | [读 xlsx 的 PMID 列](phase-4/00-xlsx.md) | ~~`ingest/xlsx.py`~~ | **不做** (用户已给出 `data/pmids.csv`) |
+| 01 | [Sci-Hub PDF 取数](phase-4/01-scihub-pdf.md) | `services/scihub_pdf.py` | **DONE** |
+| 02 | [core 最小可用层](phase-4/02-core-operational.md) | ~~`core/`~~ | **不做** (断点续跑由文件系统 + CSV 承担) |
+| 03 | [PMID → DOI 映射](phase-4/03-ingest.md) | `ingest/dois.py` | **DONE** (改用 ID Converter) |
+| 04 | [命令行与产出物](phase-4/04-cli.md) | `cli.py` | **DONE** |
+
+```
+pmh dois -i data/pmids.csv -o data/withdoi.csv --email you@example.org
+pmh pdfs -i data/withdoi.csv -o data/result.csv -d /mnt/asset/pmhub/pdfs -j 32
+pmh stats -i data/result.csv
+```
+
+产出: 三列 CSV (`pmid,doi,pdf_path`) + PDF 落在 `-d` 指定的目录下。两条命令都可反复重跑。
+
+⚠️ **四期推翻了二期关于影子库的全部结论**。二期认定 Sci-Hub 只能建「torrent
+号段覆盖」, 因为种子内部没有 DOI、7z 又解不开。实测发现**按 DOI 直接打存储主机
+`sci.bban.top` 才是可用路线**: 一个 HEAD 就回答有无, 一个 GET 就拿到 PDF。
+876 个种子 / 94 TB / infohash / 7z 那一整套**在本案里完全不需要**。
+`services/scihub.py` (二期) 与 `services/scihub_pdf.py` (四期) 同源名字但毫无关系,
+不要合并。
+
+四期实测的关键结论 (完整版见 [phase-4/README.md](phase-4/README.md)):
+
+- 存储主机就是判据, 镜像页面**不是** (92% 的时间回验证码页; 且实测镜像会显示
+  指向 404 的链接 —— 有 `<iframe>` 不等于下得到)
+- 路径 = prefix 原样 + suffix **双重** URL 编码; **DOI 大小写敏感**, 大小写梯子
+  (原样 → 全小写 → 全大写) 在 efetch 的 DOI 上净赚 7.5pp
+- 存储主机**认浏览器 UA** (urllib / curl 的 UA 一律 403)
+- **不支持 Range** (声明支持但回 200 全量) → 必须 `resume=False`
+- **DOI 的主来源是 NCBI ID Converter**, 不是立项时选的 PubMed efetch ——
+  它同样保留大小写而响应小一个量级; **Europe PMC 兜底才是主力**
+  (ID Converter 只覆盖 16.8%, 兜底补到 96%)
+- 覆盖率按 PMID 分档**双峰**: `5M–36.3M` (83.3%) 命中 **92%**,
+  而 `36.3M–40.6M` (11.4%) 只有 **16%**, 另有 173 条 PMID > 41.5M 在 PubMed
+  里根本不存在 (`bad_id`)
+- 一次全量约 **21 小时 / 0.56 TB**, 预计产出 **62.5 万篇**
+- 实跑 (400 条随机 PMID): DOI 覆盖 **96.0%**, PDF 命中 **81.8%**, 0 错误
 
 ### 未建任务
 

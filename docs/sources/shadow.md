@@ -198,7 +198,14 @@ Libgen/AA 侧的 scimag 元数据 (`scihub___dois-2022-02-12.7z`, 500 MB, 需 7z
 - 完整下载种子集 (scihub 组约 94.1 TB) 后本地按 DOI 查
 - 这两项都需要 BT 客户端, 与「零依赖」冲突, 留到二期再定
 
-## 5. ⚠️ 7z 的工具链缺口
+## 5. ⚠️ 7z 的工具链缺口 — **只对 torrent 路线成立**
+
+> ⚠️ **2026-09-27 补**: 本节的前提已被推翻。按 DOI 取单篇**不必走 torrent** ——
+> 直接打存储主机 `https://sci.bban.top/pdf/<encoded DOI>.pdf` 即可 (一个 HEAD
+> 判断有无)。7z 只是「把 Libgen 记录号映射回 DOI」的手段, 而 torrent 路线既然
+> 不需要, 7z 也就不需要。**本节保留作为 torrent 路线的记录**, 不要再据此认为
+> 「DOI 拿不到」。详见
+> [../../tasks/phase-4/01-scihub-pdf.md](../../tasks/phase-4/01-scihub-pdf.md)。
 
 Sci-Hub 另有 `/datasets/dois-2022-02-12.7z` (纯 DOI 列表)。
 

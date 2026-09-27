@@ -64,3 +64,16 @@
    `scihub___dois-2022-02-12.7z` (500 MB, 需 7z)。详见
    [sources/shadow.md](sources/shadow.md) 与
    [../tasks/phase-2/01-scihub.md](../tasks/phase-2/01-scihub.md) §7。
+
+10. ⚠️ **上面的第 8/9 条对「按 DOI 取单篇」不适用** (2026-09-27 实测)。
+    那条路走的是 **sci-hub 的存储主机** `https://sci.bban.top/pdf/<encoded DOI>.pdf`:
+    一个 HEAD 判断有无 (200/`application/pdf` vs 404), 一个 GET 拿到 PDF,
+    24 并发实测 23 req/s 无异常。**torrent / 号段 / infohash / 7z 那一套完全不需要**。
+    第 9 条说的「DOI 映射要靠 7z」只对 **torrent 路线**成立, 而 torrent 路线
+    本身就是不必要的那条。逐条依据见
+    [../tasks/phase-4/README.md](../tasks/phase-4/README.md),
+    路线细节见 [../tasks/phase-4/01-scihub-pdf.md](../tasks/phase-4/01-scihub-pdf.md)。
+
+    ⚠️ 这条路线有三个必须知道的坑: 路径是 **prefix 原样 + suffix 双重 URL 编码**
+    且 **DOI 大小写敏感**; 存储主机**认浏览器 UA** (urllib / curl 的 UA 一律 403);
+    **不支持 Range** (声明支持但回 200 全量)。
