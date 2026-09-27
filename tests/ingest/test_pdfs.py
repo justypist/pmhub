@@ -152,6 +152,26 @@ class TestSelectAll:
         rows = [PdfRow("1", "10.1/a", path=done), PdfRow("2", "10.1/b"), PdfRow("3", "10.1/c")]
         assert [r.pmid for r in pdfs.select_all(rows, 1)] == ["2"]
 
+    def test_same_doi_is_only_selected_once(self) -> None:
+        """⭐ 同一个 DOI 只留第一行 —— 两行 PMID 会推出同一个落盘路径.
+
+        实测清单里 185 个 DOI 各出现两次 (PMID 不同), 其中 98 组在两行里相邻, 交给
+        线程池就是两个线程同时写同一个 ``.part``。
+        """
+        rows = [PdfRow("1", "10.1/a"), PdfRow("2", "10.1/A"), PdfRow("3", "10.1/b")]
+        assert [r.pmid for r in pdfs.select_all(rows, None)] == ["1", "3"]
+
+    def test_dedup_slot_is_not_taken_by_rows_already_on_disk(self, tmp_path: Path) -> None:
+        """已在盘上的行不进候选, 也就不占同 DOI 的去重名额 —— 后面那行照样被挑出来.
+
+        它不会被重新下载: `scihub_pdf.fetch` 的 `_complete` 看见盘上已有就直接返回,
+        连请求都不发。`select_all` 手上没有 `root`, 本来就管不了这一层。
+        """
+        done = tmp_path / "x.pdf"
+        done.write_bytes(pdf_bytes("10.1/a"))
+        rows = [PdfRow("1", "10.1/a", path=done), PdfRow("2", "10.1/a")]
+        assert [r.pmid for r in pdfs.select_all(rows, None)] == ["2"]
+
 
 class TestFetchAll:
     """一遍遍历: 边下边落盘."""
@@ -251,6 +271,40 @@ class TestFetchAll:
         done, _ = pdfs.fetch_all(as_transport(fake), tmp_path, rows)
         assert done[0].path is None
         assert not (tmp_path / "10.1%2Fa.pdf").exists()
+
+    def test_duplicate_doi_rows_share_one_path(self, tmp_path: Path) -> None:
+        """⭐ 同一个 DOI 的两行都要拿到同一个 path, 且只发一次请求.
+
+        只处理第一行的话, 第二行在输出 CSV 里会变成空白 —— 而它本来就是同一篇文献。
+        """
+        fake = FakeTransport().add_pdf("10.1/a", pdf_bytes("10.1/a"))
+        rows = [PdfRow("1", "10.1/a"), PdfRow("2", "10.1/A")]
+        done, stats = pdfs.fetch_all(as_transport(fake), tmp_path, rows)
+        assert [row.path for row in done] == [tmp_path / "10.1%2Fa.pdf"] * 2
+        assert [row.pmid for row in done] == ["1", "2"]
+        assert len(fake.streams) == 1
+        assert stats.new == 1
+
+    def test_duplicate_doi_shares_a_miss_too(self, tmp_path: Path) -> None:
+        """未命中也要摊到兄弟行 —— 否则第二行看起来像「没跑过」."""
+        rows = [PdfRow("1", "10.1/a"), PdfRow("2", "10.1/a")]
+        done, _ = pdfs.fetch_all(as_transport(FakeTransport()), tmp_path, rows)
+        assert [row.reason for row in done] == [pdfs.REASON_NOT_IN_SCIHUB] * 2
+
+    def test_twin_of_a_row_on_disk_is_not_refetched(self, tmp_path: Path) -> None:
+        """⭐ 盘上已有文件的兄弟行也不重新下 —— 这是重跑第二遍的常态.
+
+        `select_all` 手上没有 ``root``, 挑不出「文件已在」这一层; 拦住这次请求的是
+        :meth:`pmhub.services.net.HttpClient.stream_to` 与 ``scihub_pdf._complete``。
+        """
+        dest = pdfs.pdf_dest(tmp_path, "10.1/a")
+        dest.write_bytes(pdf_bytes("10.1/a"))
+        fake = FakeTransport().add_pdf("10.1/a", pdf_bytes("10.1/a"))
+        rows = [PdfRow("1", "10.1/a"), PdfRow("2", "10.1/a")]
+        done, stats = pdfs.fetch_all(as_transport(fake), tmp_path, rows)
+        assert [row.path for row in done] == [dest, dest]
+        assert fake.streams == []
+        assert stats.new == 0
 
 
 class TestProgressHooks:

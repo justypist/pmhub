@@ -149,8 +149,23 @@ def _existing(raw: object) -> Path | None:
 
 
 def select_all(rows: Sequence[PdfRow], limit: int | None) -> list[PdfRow]:
-    """要处理的行: 有 DOI 且**还没有落盘文件** —— 给 CLI 预告总数画进度条用."""
-    todo = [row for row in rows if row.doi and row.path is None]
+    """要处理的行: 有 DOI 且**还没有落盘文件** —— 给 CLI 预告总数画进度条用.
+
+    ⚠️ **同一个 DOI 只留第一行**. 清单里 DOI 不是主键 (实测 185 个 DOI 各出现两次,
+    两行 PMID 不同)。两行会推出同一个落盘路径, 交给线程池就是两个线程抢同一个
+    ``.part``; 更糟的是 98/185 组在清单里**前后相邻**, 于是必然并发。这里去重后
+    两行仍都写回 CSV, 只是第二行不再重新取 —— 它本来就是同一篇文献的另一个 ID。
+    """
+    seen: set[str] = set()
+    todo: list[PdfRow] = []
+    for row in rows:
+        if not row.doi or row.path is not None:
+            continue
+        key = row.doi.strip().lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        todo.append(row)
     return todo if limit is None else todo[:limit]
 
 
@@ -171,6 +186,10 @@ def fetch_all(  # noqa: PLR0913 (入口: 参数平级, 不合并成对象)
     ⚠️ 硬错误**不写文件**: 下到一半断掉的 ``.part`` 留在原地由 ``stream_to`` 续传,
     而校验失败 (魔数不对 / 超限) 的成品会被 :func:`pmhub.services.scihub_pdf.fetch`
     删掉, 于是重跑时它会被重新尝试, 而不是被当成「已完成」永久跳过。
+
+    ⚠️ **只处理 :func:`select_all` 挑出的行, 但每一行都要写回结果** —— 去重丢掉
+    的那半边 (同一个 DOI 的第二个 PMID) 从来没进过 ``todo``, 它的 ``path`` 得在
+    收尾时由同 DOI 的兄弟行补上, 否则输出 CSV 里会凭空少一半结果。
     """
     hooks = progress or Progress()
     todo = select_all(rows, limit)
@@ -205,9 +224,28 @@ def fetch_all(  # noqa: PLR0913 (入口: 参数平级, 不合并成对象)
             _note(hooks.hit, by_pmid[row.pmid])
 
     _map(run, todo, workers)
-    return [by_pmid.get(row.pmid, row) for row in rows], FetchStats(
-        bytes=state["bytes"], new=state["new"]
-    )
+    return _apply_doi_twins(rows, by_pmid), FetchStats(bytes=state["bytes"], new=state["new"])
+
+
+def _apply_doi_twins(rows: Sequence[PdfRow], done: dict[str, PdfRow]) -> list[PdfRow]:
+    """把处理过的行按 DOI 摊回同一 DOI 的每一行 (含 :func:`select_all` 去重丢掉的那些).
+
+    ``path`` / ``size`` / ``reason`` 取同 DOI 兄弟行的结果, 而行自己的 ``pmid`` 与
+    ``doi`` 原样保留 —— 输出 CSV 是 pmid 到 pdf_path 的映射, 两行本来就该指向同一个
+    文件。行自己已经有 ``path`` (读输入时带回来的) 或同 DOI 里没有任何一行被处理过
+    时, 保持原样。
+    """
+    by_doi = {row.doi.strip().lower(): row for row in done.values()}
+    result: list[PdfRow] = []
+    for row in rows:
+        source = None if row.path is not None else done.get(row.pmid)
+        if source is None and row.doi:
+            source = by_doi.get(row.doi.strip().lower())
+        if source is None:
+            result.append(row)
+            continue
+        result.append(_replace(row, path=source.path, size=source.size, reason=source.reason))
+    return result
 
 
 def _note(hook: Callable[[PdfRow], None] | None, row: PdfRow) -> None:

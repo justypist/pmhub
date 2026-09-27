@@ -445,12 +445,20 @@ class HttpClient:
 
         ``resume`` 为真时用 ``Range`` 从断点续传; 重试也在断点处继续, 因此
         中途断开不会让已下载的几百 MB 白费。
+
+        ``.part`` 在 rename 之前被**另一个线程**搬走 (两个线程抢同一个 ``dest`` 时,
+        先到的那个已经把它搬成 ``dest`` 了) 不算失败: 那时 ``dest`` 就是结果本身,
+        照常返回。只有 ``part`` 与 ``dest`` 双双不见才是真丢了。
         """
         ep = self._endpoint(endpoint)
         part = dest.with_name(dest.name + ".part")
         dest.parent.mkdir(parents=True, exist_ok=True)
         self._retrying(ep, url, lambda: self._download_once(url, part, ep, resume=resume))
-        part.replace(dest)
+        try:
+            part.replace(dest)
+        except FileNotFoundError:
+            if not dest.exists():
+                raise
         return dest
 
     def stream_lines(self, url: str, *, endpoint: str, limit: int | None = None) -> Iterator[str]:

@@ -607,6 +607,35 @@ class TestStreamTo:
         assert dest.read_bytes() == b"y" * 100
         assert not (tmp_path / "y.bin.part").exists()
 
+    def test_part_moved_away_by_a_twin_is_not_an_error(
+        self, routes: Routes, local_server: LocalServer, tmp_path: Path
+    ) -> None:
+        """⭐ ``.part`` 在 rename 之前被另一个线程搬走时不算失败.
+
+        复现的是实测里那个 ``FileNotFoundError``: 两个线程抢同一个 ``dest``, 两边
+        都下完了, 先到的把 ``.part`` rename 成 ``dest``, 后到的再 rename 就没有源
+        了。那时 ``dest`` 已经是结果本身, 应该照常返回, 而不是把整批带崩。
+
+        这里用「下完就把 ``.part`` 搬成 ``dest``」的客户端模拟先到的那个线程 ——
+        真的开两个线程抢同一路径是竞态, 测不稳。
+        """
+
+        class Racer(HttpClient):
+            def _download_once(self, url: str, part: Path, ep: Endpoint, *, resume: bool) -> None:
+                super()._download_once(url, part, ep, resume=resume)
+                part.replace(part.with_name(part.name.removesuffix(".part")))
+
+        routes.add("/race", BIG_BODY)
+        client = Racer(
+            {
+                "local": Endpoint("local", local_server.base_url, max_in_flight=1),
+            }
+        )
+        dest = tmp_path / "race.bin"
+        assert client.stream_to(local_server.url("/race"), dest, endpoint="local") == dest
+        assert dest.read_bytes() == BIG_BODY
+        assert not (tmp_path / "race.bin.part").exists()
+
     def test_non_416_error_mid_download_is_raised(
         self, routes: Routes, local_server: LocalServer, tmp_path: Path
     ) -> None:
