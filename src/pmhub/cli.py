@@ -34,6 +34,9 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_STATE_DIR = Path("data")
 DEFAULT_PDF_ROOT = Path("/mnt/asset/pmhub/pdfs")
+# 输出 CSV 的位置固定下来, 免得每次都要靠 ``-o`` 记着上一轮写哪儿了。它的伴随日志
+# ``<输出>.journal`` 是断点续跑的依据 (见 pmhub.ingest.pdfs.read_journal)。
+DEFAULT_PDF_OUTPUT = Path("data/result.csv")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -53,10 +56,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     pdfs_cmd = sub.add_parser("pdfs", help="fetch the PDFs by DOI")
-    _add_io(pdfs_cmd, out_required=False)
+    _add_io(pdfs_cmd, out_required=False, default_output=DEFAULT_PDF_OUTPUT)
     pdfs_cmd.add_argument("-d", "--pdf-dir", type=Path, default=DEFAULT_PDF_ROOT, help="PDF root")
     pdfs_cmd.add_argument("-j", "--workers", type=int, default=pdfs.DEFAULT_WORKERS)
     pdfs_cmd.add_argument("--limit", type=int, default=None, help="fetch at most N rows")
+    pdfs_cmd.add_argument(
+        "--no-cache",
+        action="store_true",
+        help="ignore the previous run's result CSV and re-query everything",
+    )
 
     stats_cmd = sub.add_parser("stats", help="summarise a result CSV")
     stats_cmd.add_argument("-i", "--input", type=Path, required=True)
@@ -239,12 +247,24 @@ def fetch_pdfs(args: argparse.Namespace) -> tuple[int, str]:
     约 1 KB/篇 —— 为省这点带宽多跑一整个阶段 (7 小时 + 34 万次请求) 不划算。
     大小写梯子由 :func:`pmhub.services.scihub_pdf.fetch_by_doi` 内部处理:
     GET 试原样那一级, 落空才 HEAD 补另外两级。
+
+    ⚠️ **断点续跑靠磁盘上的 PDF 与输出旁边的 ``<输出>.journal``**。日志每定下来一条
+    就追加一行, 所以中断重跑时已知的 miss 不再重问; 输出 CSV 只在全部跑完时才写,
+    这也保证了输入文件 (没有 ``-o`` 时它就是输出) 不会在跑到一半时被覆盖。
+    要重新问一遍就加 ``--no-cache``。
     """
     http = HttpClient(ENDPOINTS, state_dir=DEFAULT_STATE_DIR)
+    out = args.output or args.input
     rows = pdfs.read_rows(args.input)
     logger.info("read %d rows from %s", len(rows), args.input)
-    todo = pdfs.select_all(rows, args.limit)
-    logger.info("%d rows to fetch (%d already on disk)", len(todo), len(rows) - len(todo))
+    journal = None if args.no_cache else pdfs.journal_path(out)
+    misses = {} if journal is None else pdfs.read_journal(journal)
+    todo = pdfs.select_all(rows, args.limit, args.pdf_dir, misses)
+    logger.info(
+        "%d rows to fetch (%d skipped: on disk or already answered)",
+        len(todo),
+        len(rows) - len(todo),
+    )
     with _fetch_bars(len(todo)) as progress:
         rows, stats = pdfs.fetch_all(
             http,
@@ -252,10 +272,11 @@ def fetch_pdfs(args: argparse.Namespace) -> tuple[int, str]:
             rows,
             workers=args.workers,
             limit=args.limit,
+            misses=misses,
+            journal=journal,
             progress=progress,
         )
     summary = pdfs.report(rows, downloaded=stats.new)
-    out = args.output or args.input
     pdfs.write_rows(out, rows)
     # ⚠️ 报的是**整盘**总体积 (summary.bytes 自己 stat 了一遍文件系统), 不是本轮新下的
     # —— ``fetch_all`` 那个累计值在重跑时是 0, 拿它当总量会显示成 0.00 GB。
@@ -278,12 +299,18 @@ def run_stats(args: argparse.Namespace) -> None:
     print(f"errors       {summary.errors}")
 
 
-def _add_io(parser: argparse.ArgumentParser, *, out_required: bool) -> None:
+def _add_io(
+    parser: argparse.ArgumentParser,
+    *,
+    out_required: bool,
+    default_output: Path | None = None,
+) -> None:
     parser.add_argument("-i", "--input", type=Path, required=True, help="input CSV")
     parser.add_argument(
         "-o",
         "--output",
         type=Path,
         required=out_required,
+        default=default_output,
         help="output CSV" + ("" if out_required else " (defaults to --input)"),
     )

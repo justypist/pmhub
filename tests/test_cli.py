@@ -11,13 +11,31 @@ from typing import TYPE_CHECKING
 import pytest
 
 from pmhub import main
-from pmhub.cli import _download_file_bars, _fetch_bars, _scan_bars, build_parser
+from pmhub.cli import (
+    DEFAULT_PDF_OUTPUT,
+    _download_file_bars,
+    _fetch_bars,
+    _scan_bars,
+    build_parser,
+)
 from pmhub.ingest import dois
+from pmhub.ingest import pdfs as pm_pdfs
 from pmhub.ingest.pdfs import PdfRow
 from tests.ingest._fake import FakeTransport, pdf_bytes, write_bulk
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+
+@pytest.fixture(autouse=True)
+def _isolated_default_output(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """把默认输出钉在 tmp_path 下.
+
+    ``pdfs`` 省掉 ``-o`` 时会写 :data:`pmhub.cli.DEFAULT_PDF_OUTPUT`, 不隔离的话测试
+    会往仓库里的 ``data/result.csv`` 写东西 (那是**下一轮的缓存**, 被测试污染了会
+    真的影响重跑)。
+    """
+    monkeypatch.setattr("pmhub.cli.DEFAULT_PDF_OUTPUT", tmp_path / "default-result.csv")
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -51,10 +69,12 @@ class TestParser:
         assert str(args.input) == "a.csv"
         assert str(args.output) == "b.csv"
 
-    def test_pdfs_output_optional(self) -> None:
-        """``pdfs`` 的 -o 可省 (默认就地更新输入)."""
+    def test_pdfs_output_defaults_to_result_csv(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """``pdfs`` 的 -o 可省, 默认落在 ``data/result.csv`` —— 那份同时是下一轮的缓存."""
+        monkeypatch.undo()  # 撤掉隔离用的 fixture, 看真实的默认值
         args = build_parser().parse_args(["pdfs", "-i", "a.csv", "-d", "somewhere/p"])
-        assert args.output is None
+        assert args.output == DEFAULT_PDF_OUTPUT
+        assert args.output.name == "result.csv"
         assert str(args.pdf_dir) == "somewhere/p"
 
     def test_pdfs_defaults(self) -> None:
@@ -218,16 +238,19 @@ class TestPdfsCommand:
         main(["pdfs", "-i", str(src), "-o", str(dst), "-d", str(tmp_path / "pdfs")])
         assert read_csv(dst)[0]["pdf_path"] == ""
 
-    def test_output_defaults_to_input(
+    def test_output_defaults_to_result_csv(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """省掉 -o 时就地更新输入文件."""
+        """省掉 -o 时写到 ``data/result.csv`` (输入不被就地改写)."""
         src = write_input(tmp_path / "in.csv", ["1"], dois=["10.1/a"])
+        out = tmp_path / "result.csv"
         fake = FakeTransport()
         fake.add_pdf("10.1/a", pdf_bytes("10.1/a"))
         monkeypatch.setattr("pmhub.cli.HttpClient", lambda *_, **__: fake)
+        monkeypatch.setattr("pmhub.cli.DEFAULT_PDF_OUTPUT", out)
         main(["pdfs", "-i", str(src), "-d", str(tmp_path / "pdfs")])
-        assert read_csv(src)[0]["pdf_path"]
+        assert read_csv(out)[0]["pdf_path"]
+        assert "pdf_path" not in read_csv(src)[0]
 
     def test_rerun_is_idempotent(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         """重跑不重新下载 (文件已存在且大小一致就跳过)."""
@@ -240,6 +263,72 @@ class TestPdfsCommand:
         streams_before = len(fake.streams)
         main(["pdfs", "-i", str(src), "-d", str(root)])
         assert len(fake.streams) == streams_before
+
+    def test_known_miss_is_not_requeried(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """⭐ 上一轮确认「源侧没有」的行, 重跑不再问一遍.
+
+        这是 ``<输出>.journal`` 的全部意义: 实测跑过 9.8 万行后重跑, 队首 8,900 条
+        全是上轮确认没有的, 不记下来的话每次都要白啃十几分钟。
+        """
+        src = write_input(tmp_path / "in.csv", ["1", "2"], dois=["10.1/a", "10.1/b"])
+        root = tmp_path / "pdfs"
+        out = tmp_path / "out.csv"
+        fake = FakeTransport()  # 两个都没有
+        monkeypatch.setattr("pmhub.cli.HttpClient", lambda *_, **__: fake)
+        main(["pdfs", "-i", str(src), "-o", str(out), "-d", str(root)])
+        assert len(fake.streams) == 2
+        main(["pdfs", "-i", str(src), "-o", str(out), "-d", str(root)])
+        assert len(fake.streams) == 2  # 一条都没多
+
+    def test_previous_miss_is_requeried_without_journal(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """输出指向别处、那儿没有日志时无从跳过 —— 照旧全问一遍."""
+        src = write_input(tmp_path / "in.csv", ["1"], dois=["10.1/a"])
+        root = tmp_path / "pdfs"
+        fake = FakeTransport()
+        monkeypatch.setattr("pmhub.cli.HttpClient", lambda *_, **__: fake)
+        main(["pdfs", "-i", str(src), "-o", str(tmp_path / "a.csv"), "-d", str(root)])
+        main(["pdfs", "-i", str(src), "-o", str(tmp_path / "b.csv"), "-d", str(root)])
+        assert len(fake.streams) == 2
+
+    def test_interrupted_run_keeps_its_conclusions(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """⭐ 跑到一半中断, 已经问出来的结论不丢 —— 这就是日志相对于输出 CSV 的意义.
+
+        输出 CSV 只在全部跑完时才写, 70 万条要几小时, 中途 Ctrl-C 会把它整批的结论
+        丢掉。日志是追加写的, 所以下一轮只补没问过的那部分。
+        """
+        src = write_input(tmp_path / "in.csv", ["1", "2"], dois=["10.1/a", "10.1/b"])
+        root = tmp_path / "pdfs"
+        out = tmp_path / "out.csv"
+        # 第一轮: 第一条问完了 (记进日志), 第二条之前被中断
+        journal = pm_pdfs.journal_path(out)
+        pdfs_dir = journal.parent
+        pdfs_dir.mkdir(parents=True, exist_ok=True)
+        pm_pdfs._journal(journal, "10.1/a", pm_pdfs.REASON_NOT_IN_SCIHUB)  # noqa: SLF001
+        assert not out.exists()  # 输出还没写, 就像被中断那样
+
+        fake = FakeTransport()
+        monkeypatch.setattr("pmhub.cli.HttpClient", lambda *_, **__: fake)
+        main(["pdfs", "-i", str(src), "-o", str(out), "-d", str(root)])
+        assert fake.streams == [pm_pdfs.scihub_pdf.pdf_url("10.1/b")]  # 只补了没问过的
+
+    def test_no_cache_disables_the_cache(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """``--no-cache`` 时已知的 miss 也要重问."""
+        src = write_input(tmp_path / "in.csv", ["1"], dois=["10.1/a"])
+        root = tmp_path / "pdfs"
+        out = tmp_path / "out.csv"
+        fake = FakeTransport()
+        monkeypatch.setattr("pmhub.cli.HttpClient", lambda *_, **__: fake)
+        main(["pdfs", "-i", str(src), "-o", str(out), "-d", str(root)])
+        main(["pdfs", "-i", str(src), "-o", str(out), "-d", str(root), "--no-cache"])
+        assert len(fake.streams) == 2
 
 
 class TestStatsCommand:

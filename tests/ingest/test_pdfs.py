@@ -76,6 +76,30 @@ class TestReadRows:
         path.write_text(f"pmid,doi,pdf_path\n1,10.1/a,{tmp_path / 'gone.pdf'}\n", encoding="utf-8")
         assert pdfs.read_rows(path)[0].path is None
 
+    def test_cached_not_in_scihub_is_read_back(self, tmp_path: Path) -> None:
+        """上一轮写的 ``not_in_scihub`` 读回来 —— 这是重跑不重问的依据."""
+        path = tmp_path / "a.csv"
+        path.write_text("pmid,doi,pdf_path,reason\n1,10.1/a,,not_in_scihub\n", encoding="utf-8")
+        row = pdfs.read_rows(path)[0]
+        assert row.reason == pdfs.REASON_NOT_IN_SCIHUB
+        assert row.settled
+
+    def test_cached_transient_error_is_dropped(self, tmp_path: Path) -> None:
+        """``fetch_error`` 不当作缓存 —— 否则一次网络抖动会被永久固化成「没有」."""
+        path = tmp_path / "a.csv"
+        path.write_text(
+            "pmid,doi,pdf_path,reason\n1,10.1/a,,fetch_error: truncated body\n", encoding="utf-8"
+        )
+        row = pdfs.read_rows(path)[0]
+        assert row.reason == ""
+        assert not row.settled
+
+    def test_unknown_reason_value_is_dropped(self, tmp_path: Path) -> None:
+        """认不出来的取值一律丢弃 (单侧过滤)."""
+        path = tmp_path / "a.csv"
+        path.write_text("pmid,doi,pdf_path,reason\n1,10.1/a,,who knows\n", encoding="utf-8")
+        assert pdfs.read_rows(path)[0].reason == ""
+
     def test_skips_blank_pmid(self, tmp_path: Path) -> None:
         """空 pmid 行跳过."""
         path = make_csv(tmp_path / "a.csv", [("1", "10.1/a"), ("", "10.1/b")])
@@ -133,44 +157,186 @@ class TestPdfDest:
 class TestSelectAll:
     """挑出要处理的行."""
 
-    def test_skips_rows_without_doi(self) -> None:
+    def test_skips_rows_without_doi(self, tmp_path: Path) -> None:
         """没有 DOI 的行不处理."""
         rows = [PdfRow("1", ""), PdfRow("2", "10.1/b")]
-        assert [r.pmid for r in pdfs.select_all(rows, None)] == ["2"]
+        assert [r.pmid for r in pdfs.select_all(rows, None, tmp_path)] == ["2"]
 
     def test_skips_rows_already_downloaded(self, tmp_path: Path) -> None:
         """已经有 PDF 的行不再处理 (重跑不重打请求)."""
         target = tmp_path / "x.pdf"
         target.write_bytes(pdf_bytes("10.1/a"))
         rows = [PdfRow("1", "10.1/a", path=target), PdfRow("2", "10.1/b")]
-        assert [r.pmid for r in pdfs.select_all(rows, None)] == ["2"]
+        assert [r.pmid for r in pdfs.select_all(rows, None, tmp_path)] == ["2"]
 
     def test_limit_applies_after_skipping(self, tmp_path: Path) -> None:
         """`--limit` 是「再处理 N 条」, 不是「只看前 N 条」."""
         done = tmp_path / "done.pdf"
         done.write_bytes(pdf_bytes("10.1/a"))
         rows = [PdfRow("1", "10.1/a", path=done), PdfRow("2", "10.1/b"), PdfRow("3", "10.1/c")]
-        assert [r.pmid for r in pdfs.select_all(rows, 1)] == ["2"]
+        assert [r.pmid for r in pdfs.select_all(rows, 1, tmp_path)] == ["2"]
 
-    def test_same_doi_is_only_selected_once(self) -> None:
+    def test_same_doi_is_only_selected_once(self, tmp_path: Path) -> None:
         """⭐ 同一个 DOI 只留第一行 —— 两行 PMID 会推出同一个落盘路径.
 
         实测清单里 185 个 DOI 各出现两次 (PMID 不同), 其中 98 组在两行里相邻, 交给
         线程池就是两个线程同时写同一个 ``.part``。
         """
         rows = [PdfRow("1", "10.1/a"), PdfRow("2", "10.1/A"), PdfRow("3", "10.1/b")]
-        assert [r.pmid for r in pdfs.select_all(rows, None)] == ["1", "3"]
+        assert [r.pmid for r in pdfs.select_all(rows, None, tmp_path)] == ["1", "3"]
 
     def test_dedup_slot_is_not_taken_by_rows_already_on_disk(self, tmp_path: Path) -> None:
-        """已在盘上的行不进候选, 也就不占同 DOI 的去重名额 —— 后面那行照样被挑出来.
-
-        它不会被重新下载: `scihub_pdf.fetch` 的 `_complete` 看见盘上已有就直接返回,
-        连请求都不发。`select_all` 手上没有 `root`, 本来就管不了这一层。
-        """
+        """已在盘上的行不进候选, 也就不占同 DOI 的去重名额 —— 后面那行照样被挑出来."""
         done = tmp_path / "x.pdf"
         done.write_bytes(pdf_bytes("10.1/a"))
         rows = [PdfRow("1", "10.1/a", path=done), PdfRow("2", "10.1/a")]
-        assert [r.pmid for r in pdfs.select_all(rows, None)] == ["2"]
+        assert [r.pmid for r in pdfs.select_all(rows, None, tmp_path)] == ["2"]
+
+    def test_skips_rows_whose_file_is_already_on_disk(self, tmp_path: Path) -> None:
+        """⭐ 输入 CSV 没有 pdf_path 列时, 也要靠 ``root`` 认出已经下好的那些.
+
+        这是重跑的常态: 上一轮的 7 万多个文件全在盘上, 而 CSV 只有 pmid/doi 两列。
+        不认这一层的话, 进度条的分母里混着几十万条已完成的行, 看起来「一直从零开始」。
+        """
+        dest = pdfs.pdf_dest(tmp_path, "10.1/a")
+        dest.write_bytes(pdf_bytes("10.1/a"))
+        rows = [PdfRow("1", "10.1/a"), PdfRow("2", "10.1/b")]  # 行里没有 path
+        assert [r.pmid for r in pdfs.select_all(rows, None, tmp_path)] == ["2"]
+
+    def test_disk_file_that_is_not_a_pdf_is_not_a_hit(self, tmp_path: Path) -> None:
+        """盘上那份不是 PDF 时不算命中 —— 否则坏文件会被永久跳过."""
+        pdfs.pdf_dest(tmp_path, "10.1/a").write_bytes(b"<html>junk</html>")
+        rows = [PdfRow("1", "10.1/a")]
+        assert [r.pmid for r in pdfs.select_all(rows, None, tmp_path)] == ["1"]
+
+    def test_empty_file_on_disk_is_not_a_hit(self, tmp_path: Path) -> None:
+        """空文件不算命中."""
+        pdfs.pdf_dest(tmp_path, "10.1/a").write_bytes(b"")
+        rows = [PdfRow("1", "10.1/a")]
+        assert [r.pmid for r in pdfs.select_all(rows, None, tmp_path)] == ["1"]
+
+    def test_cached_miss_is_skipped(self, tmp_path: Path) -> None:
+        """⭐ 上一轮确认「源侧没有」的行不再进候选 —— 这是重跑省下那一大段的依据."""
+        rows = [PdfRow("1", "10.1/a", reason=pdfs.REASON_NOT_IN_SCIHUB), PdfRow("2", "10.1/b")]
+        assert [r.pmid for r in pdfs.select_all(rows, None, tmp_path)] == ["2"]
+
+    def test_cached_error_is_retried(self, tmp_path: Path) -> None:
+        """``fetch_error`` 的行必须重问 —— 那是「没问到」不是「没有」."""
+        rows = [PdfRow("1", "10.1/a", reason="fetch_error: truncated body")]
+        assert [r.pmid for r in pdfs.select_all(rows, None, tmp_path)] == ["1"]
+
+
+class TestJournal:
+    """断点续跑用的伴随日志."""
+
+    def test_roundtrip(self, tmp_path: Path) -> None:
+        """``not_in_scihub`` 记成 1, 其余记成 0."""
+        path = tmp_path / "r.csv.journal"
+        pdfs._journal(path, "10.1/A", pdfs.REASON_NOT_IN_SCIHUB)  # noqa: SLF001
+        pdfs._journal(path, "10.1/b", "fetch_error: boom")  # noqa: SLF001
+        assert pdfs.read_journal(path) == {"10.1/a": 1, "10.1/b": 0}
+
+    def test_last_line_wins(self, tmp_path: Path) -> None:
+        """同一 DOI 追加两次时以最后一次为准 (先失败后成功下载的常见序)."""
+        path = tmp_path / "r.csv.journal"
+        pdfs._journal(path, "10.1/a", "fetch_error: truncated")  # noqa: SLF001
+        pdfs._journal(path, "10.1/a", pdfs.REASON_NOT_IN_SCIHUB)  # noqa: SLF001
+        assert pdfs.read_journal(path)["10.1/a"] == 1
+        pdfs._journal(path, "10.1/a", "")  # noqa: SLF001
+        assert pdfs.read_journal(path)["10.1/a"] == 0
+
+    def test_missing_file_is_empty(self, tmp_path: Path) -> None:
+        """第一次跑时没有日志."""
+        assert pdfs.read_journal(tmp_path / "nope.journal") == {}
+
+    def test_malformed_lines_are_skipped(self, tmp_path: Path) -> None:
+        """半截行 (写日志时被 Ctrl-C) 不能让整个日志作废."""
+        path = tmp_path / "r.csv.journal"
+        path.write_text("10.1/a\tnot_in_scihub\ngarbage\n\t\n10.1/b\t\n", encoding="utf-8")
+        assert pdfs.read_journal(path) == {"10.1/a": 1, "10.1/b": 0}
+
+    def test_error_reason_is_retried(self, tmp_path: Path) -> None:
+        """``fetch_error`` 不参与跳过 —— 那是「没问到」不是「没有」."""
+        path = tmp_path / "r.csv.journal"
+        pdfs._journal(path, "10.1/a", "fetch_error: boom")  # noqa: SLF001
+        misses = pdfs.read_journal(path)
+        rows = [pdfs.PdfRow("1", "10.1/a")]
+        assert [r.pmid for r in pdfs.select_all(rows, None, tmp_path, misses)] == ["1"]
+
+    def test_known_miss_is_skipped(self, tmp_path: Path) -> None:
+        """⭐ 日志里记着「源侧没有」的 DOI 不再进候选 —— 这就是重跑不再白烧的依据."""
+        path = tmp_path / "r.csv.journal"
+        pdfs._journal(path, "10.1/a", pdfs.REASON_NOT_IN_SCIHUB)  # noqa: SLF001
+        misses = pdfs.read_journal(path)
+        rows = [pdfs.PdfRow("1", "10.1/a"), PdfRow("2", "10.1/b")]
+        assert [r.pmid for r in pdfs.select_all(rows, None, tmp_path, misses)] == ["2"]
+
+    def test_unwritable_journal_does_not_break_the_batch(self, tmp_path: Path) -> None:
+        """日志写不进去 (目录不存在) 时只警告, 不抛."""
+        pdfs._journal(tmp_path / "no" / "such" / "j.journal", "10.1/a", "")  # noqa: SLF001
+
+    def test_path_is_derived_from_output(self, tmp_path: Path) -> None:
+        """日志名派生自输出文件名."""
+        assert pdfs.journal_path(tmp_path / "result.csv").name == "result.csv.journal"
+
+
+class TestMergeCached:
+    """把上一轮输出 CSV 当缓存并进来."""
+
+    def test_fills_path_and_reason_from_cache(self, tmp_path: Path) -> None:
+        """缓存里的 pdf_path 与 not_in_scihub 都并进来."""
+        root = tmp_path / "pdfs"
+        root.mkdir()
+        (root / "10.1%2Fa.pdf").write_bytes(pdf_bytes("10.1/a"))
+        out = tmp_path / "out.csv"
+        out.write_text(
+            "pmid,doi,pdf_path,reason\n"
+            f"1,10.1/a,{root / '10.1%2Fa.pdf'},\n"
+            "2,10.1/b,,not_in_scihub\n",
+            encoding="utf-8",
+        )
+        rows = [PdfRow("1", "10.1/a"), PdfRow("2", "10.1/b"), PdfRow("3", "10.1/c")]
+        merged = pdfs.merge_cached(rows, out, root)
+        assert merged[0].path == root / "10.1%2Fa.pdf"
+        assert merged[1].reason == pdfs.REASON_NOT_IN_SCIHUB
+        assert merged[2].path is None
+        assert merged[2].reason == ""
+
+    def test_input_wins_over_cache(self, tmp_path: Path) -> None:
+        """输入自带取值时不拿缓存覆盖 —— 缓存是补给品, 不是权威.
+
+        而且有文件的和「源侧没有」互斥: 输入带了 ``pdf_path`` 时不该再带 reason。
+        """
+        root = tmp_path / "pdfs"
+        root.mkdir()
+        out = tmp_path / "out.csv"
+        out.write_text("pmid,doi,pdf_path,reason\n1,10.1/a,,not_in_scihub\n", encoding="utf-8")
+        rows = [PdfRow("1", "10.1/a", path=tmp_path / "from-input.pdf")]
+        merged = pdfs.merge_cached(rows, out, root)
+        assert merged[0].path == tmp_path / "from-input.pdf"
+        assert merged[0].reason == ""
+
+    def test_mismatched_input_is_ignored(self, tmp_path: Path) -> None:
+        """输入清单换了 (pmid 对不上) 时不吃缓存."""
+        out = tmp_path / "out.csv"
+        out.write_text("pmid,doi,pdf_path,reason\n999,10.1/z,,not_in_scihub\n", encoding="utf-8")
+        rows = [PdfRow("1", "10.1/a")]
+        assert pdfs.merge_cached(rows, out, tmp_path)[0].reason == ""
+
+    def test_missing_cache_is_a_noop(self, tmp_path: Path) -> None:
+        """第一次跑时没有缓存文件, 原样返回."""
+        rows = [PdfRow("1", "10.1/a")]
+        assert pdfs.merge_cached(rows, tmp_path / "nope.csv", tmp_path) == rows
+
+    def test_path_is_recovered_from_disk(self, tmp_path: Path) -> None:
+        """缓存里 pdf_path 那格是空的, 但文件在盘上 → 靠 ``root`` 认出来."""
+        root = tmp_path / "pdfs"
+        root.mkdir()
+        (root / "10.1%2Fa.pdf").write_bytes(pdf_bytes("10.1/a"))
+        out = tmp_path / "out.csv"
+        out.write_text("pmid,doi,pdf_path,reason\n1,10.1/a,,\n", encoding="utf-8")
+        merged = pdfs.merge_cached([PdfRow("1", "10.1/a")], out, root)
+        assert merged[0].path == root / "10.1%2Fa.pdf"
 
 
 class TestFetchAll:
@@ -228,10 +394,10 @@ class TestFetchAll:
         assert fake.streams == []
 
     def test_existing_file_on_disk_is_not_counted_as_new(self, tmp_path: Path) -> None:
-        """⭐ 文件本来就在磁盘上时 ``new`` 算 0 —— 输入 CSV 可能没有 pdf_path 列.
+        """⭐ 文件本来就在磁盘上时不算「本轮新下」—— 输入 CSV 可能没有 pdf_path 列.
 
-        这是 ``SelectAll`` 看不出来的: 它只看行里的 ``path``。缓存列丢了 (比如输出
-        CSV 被手工删了一列) 时, 行会被重新处理, 但**不该**重新下载, 也不该报成新下的。
+        这一层现在由 ``select_all`` (看 ``root`` 下的真实文件) 挡下, 所以 ``run``
+        根本不会被调用; 体现在结果上是 ``new`` 为 0、行里的 ``path`` 仍被填对。
         """
         dest = pdfs.pdf_dest(tmp_path, "10.1/a")
         dest.write_bytes(pdf_bytes("10.1/a"))
@@ -239,8 +405,9 @@ class TestFetchAll:
         rows = [PdfRow("1", "10.1/a")]  # 行里没有 path
         done, stats = pdfs.fetch_all(as_transport(fake), tmp_path, rows)
         assert done[0].path == dest
+        assert done[0].size == len(pdf_bytes("10.1/a"))
         assert stats.new == 0
-        assert stats.bytes == len(pdf_bytes("10.1/a"))
+        assert fake.streams == []
 
     def test_transient_error_is_recorded(self, tmp_path: Path) -> None:
         """硬错误 (网络抖动) 记成 fetch_error 并保留原因, 不让整批停."""
@@ -292,11 +459,7 @@ class TestFetchAll:
         assert [row.reason for row in done] == [pdfs.REASON_NOT_IN_SCIHUB] * 2
 
     def test_twin_of_a_row_on_disk_is_not_refetched(self, tmp_path: Path) -> None:
-        """⭐ 盘上已有文件的兄弟行也不重新下 —— 这是重跑第二遍的常态.
-
-        `select_all` 手上没有 ``root``, 挑不出「文件已在」这一层; 拦住这次请求的是
-        :meth:`pmhub.services.net.HttpClient.stream_to` 与 ``scihub_pdf._complete``。
-        """
+        """⭐ 盘上已有文件时两行都不重新下, 也都不算「本轮新下」."""
         dest = pdfs.pdf_dest(tmp_path, "10.1/a")
         dest.write_bytes(pdf_bytes("10.1/a"))
         fake = FakeTransport().add_pdf("10.1/a", pdf_bytes("10.1/a"))
@@ -416,12 +579,12 @@ class TestReport:
 class TestWriteRows:
     """写结果."""
 
-    def test_writes_three_columns(self, tmp_path: Path) -> None:
-        """列是 pmid,doi,pdf_path."""
+    def test_writes_pmid_doi_path_reason(self, tmp_path: Path) -> None:
+        """列是 pmid,doi,pdf_path,reason —— ``reason`` 是下一轮的缓存, 必须在."""
         dest = tmp_path / "out.csv"
         pdfs.write_rows(dest, [pdfs.PdfRow("1", "10.1/a", path=tmp_path / "x.pdf")])
         rows = read_csv(dest)
-        assert list(rows[0]) == ["pmid", "doi", "pdf_path"]
+        assert list(rows[0]) == ["pmid", "doi", "pdf_path", "reason"]
         assert rows[0]["pdf_path"].endswith("x.pdf")
 
     def test_empty_path_for_missing(self, tmp_path: Path) -> None:

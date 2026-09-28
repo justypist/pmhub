@@ -405,6 +405,18 @@ class TestFetchByDoi:
         fake.body = b"<html>not a pdf</html>"
         assert fetch_by_doi(as_transport(fake), NATURE, tmp_path / "x.pdf") is None
 
+    def test_non_pdf_on_a_head_confirmed_rung_is_treated_as_absent(self, tmp_path: Path) -> None:
+        """⭐ HEAD 说「有 PDF」的那一级, GET 回来是 HTML 也只当「没有」.
+
+        实测有些 DOI 在某个大小写变体上就是这样的两面派: HEAD 回 200 +
+        ``application/pdf``, GET 却回落成 HTML 错误页。这一级若不复核, ``NotAPdf``
+        会冒到 ``fetch_all``, 单篇的脏答复把整批 70 万条带崩。
+        """
+        lower = pdf_url(UPPER.lower())
+        fake = LadderHttp({lower: head_ok(lower)}, {pdf_url(UPPER)})
+        fake.body = b"<html>not a pdf</html>"
+        assert fetch_by_doi(as_transport(fake), UPPER, tmp_path / "x.pdf") is None
+
     def test_falls_back_to_head_for_other_casing(self, tmp_path: Path) -> None:
         """原样级 GET 落空后, 用 HEAD 试小写那一级, 命中再 GET.
 
@@ -442,6 +454,27 @@ class TestFetchByDoi:
         fake = LadderHttp({}, {pdf_url(NATURE)})
         fake.soft = True
         assert fetch_by_doi(as_transport(fake), NATURE, tmp_path / "x.pdf") is None
+
+    def test_hard_error_stops_the_ladder(self, tmp_path: Path) -> None:
+        """硬错误立刻停, 不继续试下一级 (换个大小写也一样被挡)."""
+
+        class Blocked(FakeHttp):
+            def stream_to(
+                self,
+                url: str,
+                dest: Path,
+                *,
+                endpoint: str,  # noqa: ARG002
+                resume: bool = True,
+            ) -> Path:
+                self.streamed.append((url, dest, resume))
+                msg = "blocked"
+                raise FetchError(msg, url=url, status=403)
+
+        fake = Blocked({})
+        with pytest.raises(FetchError):
+            fetch_by_doi(as_transport(fake), UPPER, tmp_path / "x.pdf")
+        assert len(fake.streamed) == 1
 
     def test_stale_non_pdf_at_dest_is_rejected(self, tmp_path: Path) -> None:
         """目标位置已有非 PDF 文件时不能当成功 —— 否则脏文件会被永久认成命中."""
