@@ -99,6 +99,19 @@ wheels = [
 ]
 
 [[package]]
+name = "pdf-inspector"
+version = "1.25.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/d4/a3/c704142c13b0a58f407307ca9faa0c532f0838d1d976c2a2d078b6fa6236/pdf_inspector-1.25.1.tar.gz", hash = "sha256:a80fbec0b4e5dc507fa67a97c3bef92e86eb7f3bf9df6de66ececc74b334d3f3", size = 2115646, upload-time = "2026-09-28T00:43:57.427Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/51/29/f8c255904792384603988248336c83b83d73cf73e72fe84444c89074ee5c/pdf_inspector-1.25.1-cp38-abi3-macosx_10_12_x86_64.whl", hash = "sha256:6badeb7b2926dbc49b9e1f306794e290d9a1de1286ce0cfb05516a6e32db9a5d", size = 6344648, upload-time = "2026-09-28T00:43:45.372Z" },
+    { url = "https://files.pythonhosted.org/packages/f9/6d/68b545fef1dea2d56583c4bbccc765ad85803a155131ebaf3165e6f13f41/pdf_inspector-1.25.1-cp38-abi3-macosx_11_0_arm64.whl", hash = "sha256:73636455d97b74f15aefaaaa38f7685a2376a72b1e6205d7e0b7d5a63f58d9d0", size = 6056963, upload-time = "2026-09-28T00:43:48.059Z" },
+    { url = "https://files.pythonhosted.org/packages/69/20/c83ab3d95e482458f23c8d9aa94a07bf3e265689825f21b41060db5fd479/pdf_inspector-1.25.1-cp38-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:daaed481f1592efccf3f99418fe7e3f13571ee150ca9d640bd4b8a4da44b753a", size = 6628826, upload-time = "2026-09-28T00:43:50.417Z" },
+    { url = "https://files.pythonhosted.org/packages/ea/86/0a8326eecfbd5b5b1890b46934604a633f3888b5e47143c15fab2c1851b1/pdf_inspector-1.25.1-cp38-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:1ca290cdd79507f68718b7b282e380f808351db01f1a9b848dc407a2ec50e045", size = 6872446, upload-time = "2026-09-28T00:43:53.156Z" },
+    { url = "https://files.pythonhosted.org/packages/4e/1a/cef88d5c73bed2f0a39ceabee27211b11b1c7f8436fa9bff983adf312c1f/pdf_inspector-1.25.1-cp38-abi3-win_amd64.whl", hash = "sha256:47739ba7c4e02b49a663cb64c6f3040fe3feeaac4ff2b07512379e1be88757dc", size = 6169090, upload-time = "2026-09-28T00:43:55.492Z" },
+]
+
+[[package]]
 name = "pluggy"
 version = "1.6.0"
 source = { registry = "https://pypi.org/simple" }
@@ -112,6 +125,7 @@ name = "pmhub"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "pdf-inspector" },
     { name = "tqdm" },
 ]
 
@@ -125,7 +139,10 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "tqdm", specifier = ">=4.70.1" }]
+requires-dist = [
+    { name = "pdf-inspector", specifier = ">=1.25.1" },
+    { name = "tqdm", specifier = ">=4.70.1" },
+]
 
 [package.metadata.requires-dev]
 dev = [
